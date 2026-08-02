@@ -154,7 +154,7 @@
     const restartBtn = document.getElementById('restartBtn');
 
     // ============================================================
-    //  4. ЗАГРУЗКА КАРТИНОК ✅ ИСПРАВЛЕНО
+    //  4. ЗАГРУЗКА КАРТИНОК
     // ============================================================
     function loadImage(src) {
         return new Promise((resolve) => {
@@ -165,7 +165,7 @@
             };
             img.onerror = () => {
                 console.warn('⚠️ НЕ загрузилась:', src);
-                // ✅ ИСПРАВЛЕНО: создаем Image-заглушку, а не Canvas
+                // Заглушка если картинка не найдена
                 const fallback = new Image();
                 fallback.onload = () => resolve(fallback);
                 fallback.src = 'data:image/svg+xml;base64,' + btoa(`
@@ -177,7 +177,6 @@
                     </svg>
                 `);
             };
-            // ✅ ИСПРАВЛЕНО: добавляем timestamp для обхода кеша
             img.src = src + '?v=' + Date.now();
         });
     }
@@ -193,9 +192,6 @@
         
         console.log('💥 Картинка взрыва:', images.explosion ? 'ЗАГРУЖЕНА' : 'ОТСУТСТВУЕТ');
         console.log('🔫 Картинка лазера:', images.laser ? 'ЗАГРУЖЕНА' : 'ОТСУТСТВУЕТ');
-        console.log('📏 Размер explosion:', images.explosion?.width, 'x', images.explosion?.height);
-        
-        // ✅ ИСПРАВЛЕНО: убрали startGame() отсюда!
     }
 
     // ============================================================
@@ -280,47 +276,23 @@
     }
 
     // ============================================================
-    //  7. ЛАЗЕР И ВЗРЫВЫ
+    //  7. ЛАЗЕР И ВЗРЫВЫ (УПРОЩЕННАЯ ВЕРСИЯ)
     // ============================================================
     function fireLaser(fromX, fromY, toX, toY) {
         game.laser = { x1: fromX, y1: fromY, x2: toX, y2: toY, progress: 0, active: true };
     }
 
+    // ★★★ ПРОСТАЯ ФУНКЦИЯ ВЗРЫВА ★★★
     function createExplosion(x, y) {
         console.log('💥 ВЗРЫВ в точке:', x, y);
-        
         game.explosions.push({
-            type: 'image',
-            x, y,
-            scale: 0.2,
-            maxScale: 2.8,
-            life: 1.0,
-            speed: 0.008
+            x: x,
+            y: y,
+            scale: 0.1,        // Начинаем с маленького
+            maxScale: 3.0,     // Вырастаем до такого размера
+            life: 1.0,         // Полностью видимый
+            speed: 0.015       // Скорость затухания
         });
-
-        game.explosions.push({
-            type: 'fireball',
-            x, y,
-            scale: 0.1,
-            maxScale: 2.5,
-            life: 1.0,
-            speed: 0.01
-        });
-
-        for (let i = 0; i < 30; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = 2 + Math.random() * 7;
-            game.explosions.push({
-                type: 'spark',
-                x, y,
-                vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed - 3,
-                size: 6 + Math.random() * 20,
-                life: 1.0,
-                decay: 0.008 + Math.random() * 0.015,
-                color: ['#ff6b00', '#ffaa00', '#ff4400', '#ffdd00', '#ff2200', '#ffffff'][Math.floor(Math.random() * 6)]
-            });
-        }
     }
 
     // ============================================================
@@ -528,80 +500,32 @@
             }
         }
 
-        // --- ВЗРЫВЫ ---
+        // ★★★ ВЗРЫВЫ (ПРОСТАЯ ВЕРСИЯ) ★★★
         for (let i = game.explosions.length - 1; i >= 0; i--) {
             const exp = game.explosions[i];
-
-            if (exp.type === 'image') {
-                exp.life -= exp.speed;
-                exp.scale += (exp.maxScale - exp.scale) * 0.045;
-
-                if (exp.life <= 0) {
-                    game.explosions.splice(i, 1);
-                    continue;
-                }
-
-                const size = 250 * exp.scale;
-                const alpha = Math.min(1, exp.life * 1.5);
-
-                if (images.explosion) {
-                    ctx.globalAlpha = alpha;
-                    ctx.drawImage(
-                        images.explosion,
-                        exp.x - size / 2,
-                        exp.y - size / 2,
-                        size,
-                        size
-                    );
-                    ctx.globalAlpha = 1;
-                }
+            
+            // Увеличиваем размер
+            exp.scale += (exp.maxScale - exp.scale) * 0.05;
+            // Уменьшаем прозрачность
+            exp.life -= exp.speed;
+            
+            if (exp.life <= 0) {
+                game.explosions.splice(i, 1);
+                continue;
             }
-
-            if (exp.type === 'fireball') {
-                exp.life -= exp.speed;
-                exp.scale += (exp.maxScale - exp.scale) * 0.045;
-
-                if (exp.life <= 0) {
-                    game.explosions.splice(i, 1);
-                    continue;
-                }
-
-                const size = 200 * exp.scale;
-                const alpha = Math.min(1, exp.life * 1.5);
-                
-                const grad = ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, size / 2);
-                grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
-                grad.addColorStop(0.2, `rgba(255, 200, 50, ${alpha * 0.9})`);
-                grad.addColorStop(0.5, `rgba(255, 100, 0, ${alpha * 0.8})`);
-                grad.addColorStop(0.8, `rgba(200, 50, 0, ${alpha * 0.5})`);
-                grad.addColorStop(1, `rgba(100, 0, 0, 0)`);
-                
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(exp.x, exp.y, size / 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            if (exp.type === 'spark') {
-                exp.life -= exp.decay;
-                exp.x += exp.vx || 0;
-                exp.y += exp.vy || 0;
-                exp.vy = (exp.vy || 0) + 0.08;
-
-                if (exp.life <= 0) {
-                    game.explosions.splice(i, 1);
-                    continue;
-                }
-
-                const size = exp.size * exp.life;
-                ctx.globalAlpha = exp.life * 0.9;
-                ctx.shadowColor = exp.color;
-                ctx.shadowBlur = 25;
-                ctx.fillStyle = exp.color;
-                ctx.beginPath();
-                ctx.arc(exp.x, exp.y, size * 0.4, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
+            
+            const size = 200 * exp.scale;
+            const alpha = Math.min(1, exp.life * 1.5);
+            
+            if (images.explosion) {
+                ctx.globalAlpha = alpha;
+                ctx.drawImage(
+                    images.explosion,
+                    exp.x - size / 2,
+                    exp.y - size / 2,
+                    size,
+                    size
+                );
                 ctx.globalAlpha = 1;
             }
         }
@@ -685,9 +609,8 @@
     window.addEventListener('resize', resize);
 
     // ============================================================
-    //  16. СТАРТ ✅ ИСПРАВЛЕНО
+    //  16. СТАРТ
     // ============================================================
-    // ✅ ИСПРАВЛЕНО: теперь ждем загрузки картинок перед стартом
     async function init() {
         await loadAllAssets();
         console.log('✅ Все картинки загружены, запускаем игру!');
@@ -697,8 +620,8 @@
 
     init();
 
-    console.log('🚀 Plural Strike v8 — ИСПРАВЛЕННАЯ ВЕРСИЯ!');
-    console.log('📌 Кликни по кораблю — увидишь взрыв и лазер!');
+    console.log('🚀 Plural Strike v8 — ПРОСТАЯ АНИМАЦИЯ ВЗРЫВА!');
+    console.log('📌 Кликни по кораблю — картинка взрыва увеличится и исчезнет!');
 </script>
 </body>
 </html>
