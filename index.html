@@ -22,6 +22,12 @@
             font-family: 'Segoe UI', Arial, sans-serif; 
             overflow: hidden; 
             touch-action: none; 
+            /* Запрещаем скролл на мобильных */
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
         }
 
         #gameWrapper { 
@@ -34,6 +40,9 @@
             overflow: hidden; 
             box-shadow: 0 0 60px rgba(0, 150, 255, 0.2); 
             touch-action: none; 
+            /* Центрируем на мобильных */
+            margin: 0 auto;
+            max-height: 100vh;
         }
 
         #gameCanvas { 
@@ -56,24 +65,27 @@
 
         #scorePanel { 
             position: absolute; 
-            top: 20px; 
-            left: 20px; 
+            top: clamp(8px, 2vh, 20px); 
+            left: clamp(8px, 2vw, 20px); 
             display: flex; 
-            gap: 16px;
+            gap: clamp(6px, 1.5vw, 16px);
             color: white; 
-            font-size: clamp(16px, 2.5vw, 28px); 
+            font-size: clamp(11px, 2.2vw, 28px); 
             font-weight: bold; 
             text-shadow: 0 0 20px rgba(0, 200, 255, 0.5); 
             pointer-events: none; 
             z-index: 10; 
+            flex-wrap: wrap;
         }
 
         #scorePanel span { 
             background: rgba(0, 0, 0, 0.6); 
-            padding: 8px 20px; 
+            padding: clamp(3px, 0.6vh, 8px) clamp(8px, 1.5vw, 20px); 
             border-radius: 30px; 
             backdrop-filter: blur(4px); 
             border: 1px solid rgba(255, 255, 255, 0.15); 
+            font-size: inherit;
+            white-space: nowrap;
         }
 
         #scorePanel .highlight { 
@@ -82,39 +94,45 @@
 
         #roundDisplay {
             position: absolute;
-            top: 20px;
-            right: 20px;
+            top: clamp(8px, 2vh, 20px); 
+            right: clamp(8px, 2vw, 20px); 
             color: white;
-            font-size: clamp(16px, 2.5vw, 28px);
+            font-size: clamp(11px, 2.2vw, 28px); 
             font-weight: bold;
             text-shadow: 0 0 20px rgba(0, 200, 255, 0.5);
             pointer-events: none;
             z-index: 10;
             background: rgba(0, 0, 0, 0.6);
-            padding: 8px 20px;
+            padding: clamp(3px, 0.6vh, 8px) clamp(8px, 1.5vw, 20px); 
             border-radius: 30px;
             backdrop-filter: blur(4px);
             border: 1px solid rgba(255, 255, 255, 0.15);
+            font-size: inherit;
+            white-space: nowrap;
         }
 
         #wordDisplay { 
             position: absolute; 
-            bottom: 5%; 
+            bottom: clamp(8px, 2vh, 5%); 
             left: 50%; 
             transform: translateX(-50%); 
             color: white; 
-            font-size: clamp(28px, 5vw, 60px); 
+            font-size: clamp(20px, 4.5vw, 60px); 
             font-weight: 900; 
             text-transform: uppercase; 
             text-shadow: 0 0 30px rgba(0, 200, 255, 0.5), 0 4px 0 #0a2a3a; 
-            letter-spacing: 4px; 
+            letter-spacing: clamp(2px, 0.5vw, 4px); 
             pointer-events: none; 
             z-index: 10; 
             background: rgba(0, 0, 0, 0.4); 
-            padding: 6px 30px; 
+            padding: clamp(4px, 0.8vh, 6px) clamp(12px, 2vw, 30px); 
             border-radius: 20px; 
             backdrop-filter: blur(4px); 
             border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            max-width: 80%;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         #dangerOverlay {
@@ -125,7 +143,7 @@
             height: 100%;
             pointer-events: none;
             z-index: 5;
-            border: 8px solid transparent;
+            border: clamp(3px, 0.5vw, 8px) solid transparent;
             transition: border-color 0.1s;
             border-radius: 20px;
             box-sizing: border-box;
@@ -156,6 +174,8 @@
             backdrop-filter: blur(10px); 
             flex-direction: column; 
             pointer-events: auto; 
+            padding: 20px;
+            box-sizing: border-box;
         }
 
         #gameOverlay.show { 
@@ -164,27 +184,29 @@
 
         #gameOverlay h1 { 
             color: white; 
-            font-size: clamp(36px, 6vw, 80px); 
+            font-size: clamp(28px, 5vw, 80px); 
             margin-bottom: 10px; 
             text-shadow: 0 0 40px rgba(255, 215, 0, 0.6); 
+            text-align: center;
         }
 
         #gameOverlay p { 
             color: #b0d0e0; 
-            font-size: clamp(18px, 2vw, 32px); 
+            font-size: clamp(16px, 1.8vw, 32px); 
             margin-bottom: 10px; 
+            text-align: center;
         }
 
         #gameOverlay .final-score { 
             color: #ffd966; 
-            font-size: clamp(40px, 5vw, 70px); 
+            font-size: clamp(32px, 5vw, 70px); 
             font-weight: bold; 
             margin: 10px 0 20px; 
         }
 
         #restartBtn { 
-            padding: 16px 50px; 
-            font-size: clamp(20px, 2vw, 30px); 
+            padding: clamp(12px, 1.5vh, 16px) clamp(30px, 4vw, 50px); 
+            font-size: clamp(16px, 1.8vw, 30px); 
             background: #ff9f2e; 
             border: none; 
             border-radius: 60px; 
@@ -192,38 +214,80 @@
             font-weight: bold; 
             cursor: pointer; 
             pointer-events: auto; 
-            box-shadow: 0 8px 0 #a35f12; 
+            box-shadow: 0 clamp(4px, 0.5vh, 8px) 0 #a35f12; 
             transition: 0.08s ease; 
             text-transform: uppercase; 
             letter-spacing: 2px; 
             touch-action: manipulation; 
+            min-width: 150px;
         }
 
         #restartBtn:active { 
-            transform: translateY(6px); 
+            transform: translateY(clamp(4px, 0.5vh, 6px)); 
             box-shadow: 0 2px 0 #a35f12; 
         }
 
-        @media (max-width: 600px) {
-            #wordDisplay { 
-                padding: 4px 16px; 
-                bottom: 3%; 
-                font-size: clamp(20px, 6vw, 32px); 
+        /* Специальные стили для очень маленьких экранов */
+        @media (max-width: 480px) {
+            #scorePanel {
+                top: 6px;
+                left: 6px;
+                gap: 4px;
+                font-size: 10px;
             }
-            #scorePanel { 
-                top: 10px; 
-                left: 10px; 
-                font-size: clamp(12px, 3vw, 18px); 
-                gap: 8px;
-            }
-            #scorePanel span { 
-                padding: 4px 12px; 
+            #scorePanel span {
+                padding: 2px 8px;
             }
             #roundDisplay {
-                top: 10px;
-                right: 10px;
-                font-size: clamp(12px, 3vw, 18px);
-                padding: 4px 12px;
+                top: 6px;
+                right: 6px;
+                font-size: 10px;
+                padding: 2px 8px;
+            }
+            #wordDisplay {
+                font-size: 18px;
+                padding: 3px 10px;
+                bottom: 6px;
+                max-width: 90%;
+            }
+            #gameOverlay h1 {
+                font-size: 24px;
+            }
+            #gameOverlay .final-score {
+                font-size: 28px;
+            }
+            #restartBtn {
+                padding: 10px 20px;
+                font-size: 14px;
+                min-width: 120px;
+            }
+        }
+
+        /* Ландшафтная ориентация на телефонах */
+        @media (max-height: 500px) and (orientation: landscape) {
+            #gameWrapper {
+                max-height: 100vh;
+                aspect-ratio: 16 / 9;
+            }
+            #wordDisplay {
+                font-size: clamp(16px, 3vh, 28px);
+                bottom: 4px;
+                padding: 2px 12px;
+            }
+            #scorePanel {
+                font-size: clamp(9px, 1.8vh, 14px);
+                top: 4px;
+                left: 4px;
+                gap: 4px;
+            }
+            #scorePanel span {
+                padding: 2px 6px;
+            }
+            #roundDisplay {
+                font-size: clamp(9px, 1.8vh, 14px);
+                top: 4px;
+                right: 4px;
+                padding: 2px 6px;
             }
         }
     </style>
@@ -248,7 +312,7 @@
         <h1 id="endTitle">💥 Ship Destroyed</h1>
         <p>Your result:</p>
         <div class="final-score" id="finalScore">0</div>
-        <p style="font-size: clamp(14px, 1.5vw, 22px); color: #8ab0c8;">out of 28 words</p>
+        <p style="font-size: clamp(12px, 1.2vw, 22px); color: #8ab0c8;">out of 28 words</p>
         <button id="restartBtn">🔄 Play Again</button>
     </div>
 </div>
@@ -271,7 +335,6 @@
     let soundInitialized = false;
     let isAmbientStarted = false;
 
-    // ПРЕДЗАГРУЗКА звуков (без воспроизведения)
     function preloadSounds() {
         for (const [name, url] of Object.entries(SOUND_FILES)) {
             const audio = new Audio();
@@ -283,21 +346,17 @@
         }
     }
 
-    // ИНИЦИАЛИЗАЦИЯ — вызывается при первом взаимодействии
     function initAudio() {
         if (soundInitialized) return;
         soundInitialized = true;
         console.log('🔊 Sound system initialized!');
         
-        // Убедимся, что все звуки загружены
         for (const [name, audio] of Object.entries(audioCache)) {
             if (!audio.src) {
                 audio.src = SOUND_FILES[name];
                 audio.load();
             }
         }
-        
-        // Запускаем фоновый звук
         startAmbient();
     }
 
@@ -335,13 +394,9 @@
         } catch (e) {}
     }
 
-    // ============================================================
-    //  AMBIENT SOUND
-    // ============================================================
     function startAmbient() {
         if (ambientAudio) return;
         if (!soundInitialized) {
-            // Если звук ещё не инициализирован — откладываем
             setTimeout(startAmbient, 100);
             return;
         }
@@ -349,8 +404,6 @@
         if (ambientAudio) {
             isAmbientStarted = true;
             console.log('🌌 Ambient space sound started');
-        } else {
-            console.warn('⚠️ Ambient sound not available');
         }
     }
 
@@ -359,7 +412,6 @@
             stopSound(ambientAudio);
             ambientAudio = null;
             isAmbientStarted = false;
-            console.log('🌌 Ambient stopped');
         }
     }
 
@@ -427,6 +479,9 @@
 
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => {
+        setTimeout(resize, 300);
+    });
 
     let images = {};
 
@@ -546,9 +601,11 @@
         const count = 4;
         const spacing = W / (count + 1);
         for (let i = 0; i < count; i++) {
-            const x = spacing * (i + 1) + (Math.random() - 0.5) * 60;
+            const x = spacing * (i + 1) + (Math.random() - 0.5) * Math.min(60, W * 0.05);
             const y = -80 - Math.random() * 100;
             const type = Math.floor(Math.random() * 4);
+            // Адаптивный размер врагов
+            const baseScale = Math.min(1.2, Math.max(0.6, W / 600));
             enemies.push({
                 x, y,
                 targetX: x + (Math.random() - 0.5) * 40,
@@ -557,7 +614,7 @@
                 word: options[i],
                 isCorrect: options[i] === correct,
                 radius: 60,
-                scale: 0.8 + Math.random() * 0.3,
+                scale: baseScale * (0.8 + Math.random() * 0.3),
                 wobble: Math.random() * 100,
                 wobbleSpeed: 0.02 + Math.random() * 0.02,
                 alive: true,
@@ -577,7 +634,6 @@
     // ============================================================
     function fireLaser(fromX, fromY, toX, toY) {
         game.laser = { x1: fromX, y1: fromY, x2: toX, y2: toY, progress: 0, active: true };
-        // Звук лазера — теперь всегда работает после инициализации
         playSound('laser', 0.25);
     }
 
@@ -615,7 +671,6 @@
             life: 1.0,
             speed: isShip ? 0.015 : 0.02
         });
-        // Звук взрыва
         playSound('explosion', isShip ? 0.5 : 0.35);
     }
 
@@ -628,14 +683,13 @@
         game.shakeIntensity = 20;
         game.hitFlash = 0.3;
         
-        // Звук столкновения
         playSound('impact', 0.4);
         updateAlarm();
 
         if (game.health <= 0) {
             game.shipExploded = true;
             const shipX = W / 2;
-            const shipY = H - 420 - 10 + 210;
+            const shipY = H - getShipSize() / 2 - 10;
             createExplosion(shipX, shipY, true);
             stopAlarm();
             setTimeout(() => {
@@ -677,6 +731,15 @@
     }
 
     // ============================================================
+    //  10. SHIP SIZE (адаптивная)
+    // ============================================================
+    function getShipSize() {
+        const baseSize = 140;
+        const scaleFactor = Math.min(3.0, Math.max(1.8, W / 300));
+        return baseSize * scaleFactor;
+    }
+
+    // ============================================================
     //  11. ROUND MANAGEMENT
     // ============================================================
     function startRound() {
@@ -704,6 +767,7 @@
         if (e.touches && e.touches.length > 0) {
             clientX = e.touches[0].clientX;
             clientY = e.touches[0].clientY;
+            e.preventDefault();
         } else {
             clientX = e.clientX;
             clientY = e.clientY;
@@ -717,12 +781,13 @@
     }
 
     function getEnemyAtPoint(x, y) {
+        const hitScale = Math.min(1.2, Math.max(0.7, W / 500));
         for (let enemy of game.enemies) {
             if (!enemy.alive || enemy.crashing) continue;
             const dx = x - enemy.x;
             const dy = y - enemy.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
-            const hitRadius = 80 * enemy.scale;
+            const hitRadius = 80 * enemy.scale * hitScale;
             if (dist < hitRadius) return enemy;
         }
         return null;
@@ -755,7 +820,7 @@
             hitEnemy.alive = false;
             
             const targetX = W / 2;
-            const targetY = H - 420 - 10 + 210;
+            const targetY = H - getShipSize() / 2 - 10;
             
             const crashInterval = setInterval(() => {
                 if (game.isGameOver) {
@@ -791,13 +856,12 @@
     }
 
     // ============================================================
-    //  14. CLICK / TAP — ИНИЦИАЛИЗАЦИЯ ЗВУКА
+    //  14. CLICK / TAP
     // ============================================================
     function handleClick(e) {
         if (game.isGameOver || game.isAnswered) return;
         if (e.touches) e.preventDefault();
         
-        // ИНИЦИАЛИЗАЦИЯ звуков при первом клике
         initAudio();
         
         const point = getCanvasPoint(e);
@@ -807,7 +871,7 @@
     }
 
     // ============================================================
-    //  15. HOVER — ИНИЦИАЛИЗАЦИЯ ЗВУКА
+    //  15. HOVER
     // ============================================================
     function handleMouseMove(e) {
         if (game.isGameOver || game.isAnswered) return;
@@ -819,7 +883,6 @@
         }
         if (hitEnemy.isCorrect) {
             canvas.style.cursor = 'pointer';
-            // ИНИЦИАЛИЗАЦИЯ звуков при первом наведении
             initAudio();
             answerEnemy(hitEnemy);
         } else {
@@ -874,11 +937,12 @@
             ctx.fillStyle = '#0a0f1a';
             ctx.fillRect(0, 0, W, H);
             ctx.fillStyle = 'rgba(255,255,255,0.7)';
-            for (let i = 0; i < 80; i++) {
+            const starCount = Math.min(80, Math.max(30, W * H / 15000));
+            for (let i = 0; i < starCount; i++) {
                 const sx = (i * 97) % W;
                 const sy = (i * 53 + game.time * 20) % H;
                 ctx.beginPath();
-                ctx.arc(sx, sy, 1.2, 0, Math.PI * 2);
+                ctx.arc(sx, sy, Math.min(2, Math.max(0.5, W / 400)), 0, Math.PI * 2);
                 ctx.fill();
             }
         }
@@ -917,7 +981,8 @@
                 ctx.arc(enemy.x, enemy.y, r, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.fillStyle = 'white';
-                ctx.font = '30px Arial';
+                const emojiSize = Math.max(20, Math.min(40, r * 0.6));
+                ctx.font = `${emojiSize}px Arial`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText('👾', enemy.x, enemy.y);
@@ -926,7 +991,7 @@
             if (!enemy.crashing && enemy.alive) {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                const fontSize = Math.max(16, r * 0.5);
+                const fontSize = Math.max(12, Math.min(28, r * 0.5));
                 ctx.font = `bold ${fontSize}px Arial, sans-serif`;
                 const glow = 0.6 + 0.4 * Math.sin(game.time * 2 + enemy.glowPhase);
                 ctx.shadowColor = 'rgba(0,0,0,0.9)';
@@ -943,32 +1008,31 @@
 
             if (enemy.hit && enemy.isCorrect) {
                 ctx.strokeStyle = '#66ffaa';
-                ctx.lineWidth = 5;
+                ctx.lineWidth = Math.max(3, Math.min(6, W / 200));
                 ctx.shadowColor = '#66ffaa';
                 ctx.shadowBlur = 40;
                 ctx.beginPath();
-                ctx.arc(enemy.x, enemy.y, r + 15, 0, Math.PI * 2);
+                ctx.arc(enemy.x, enemy.y, r + 10, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.shadowBlur = 0;
                 ctx.fillStyle = '#66ffaa';
-                ctx.font = 'bold 20px Arial';
+                const labelSize = Math.max(12, Math.min(20, W / 40));
+                ctx.font = `bold ${labelSize}px Arial`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
-                ctx.fillText('✓ CORRECT', enemy.x, enemy.y - r - 20);
+                ctx.fillText('✓ CORRECT', enemy.x, enemy.y - r - 15);
             }
         }
 
         // ============================================================
         //  SILVER NEON SHIELD
         // ============================================================
-        const baseSize = 140;
-        const scaleFactor = 3.0;
-        const shipSize = baseSize * scaleFactor;
+        const shipSize = getShipSize();
         const cx = W / 2;
         const cy = H - shipSize/2 - 10;
 
         const healthPercent = game.health / game.maxHealth;
-        const shieldRadius = shipSize / 2 + 38;
+        const shieldRadius = shipSize / 2 + Math.min(38, W * 0.04);
 
         ctx.save();
         ctx.translate(cx, cy);
@@ -987,7 +1051,7 @@
         ctx.arc(0, 0, shieldRadius * 2.0, 0, Math.PI * 2);
         ctx.fill();
 
-        const segCount = 20;
+        const segCount = Math.max(12, Math.min(20, Math.floor(W / 40)));
         const segAngle = (Math.PI * 2) / segCount;
         const activeSegs = Math.ceil(healthPercent * segCount);
 
@@ -1004,12 +1068,12 @@
                 ctx.shadowColor = `rgba(200, 220, 255, ${0.5 + 0.4 * segPulse})`;
                 ctx.shadowBlur = 20 + 12 * segPulse;
                 ctx.strokeStyle = `rgba(220, 240, 255, ${0.5 + 0.4 * segPulse})`;
-                ctx.lineWidth = 3 + 1.5 * segPulse;
+                ctx.lineWidth = Math.max(2, Math.min(4.5, W / 200));
             } else {
                 ctx.shadowColor = 'rgba(100, 120, 150, 0.2)';
                 ctx.shadowBlur = 5;
                 ctx.strokeStyle = `rgba(150, 170, 200, ${0.1 + 0.1 * Math.sin(game.time * 1.5 + i)})`;
-                ctx.lineWidth = 2;
+                ctx.lineWidth = Math.max(1.5, Math.min(3, W / 300));
             }
 
             ctx.beginPath();
@@ -1021,6 +1085,7 @@
             ctx.restore();
         }
 
+        // Inner rotating ring
         ctx.save();
         ctx.rotate(game.time * 0.25);
         ctx.shadowColor = `rgba(200, 220, 255, ${0.15 * glowIntensity * pulse})`;
@@ -1033,8 +1098,10 @@
         ctx.shadowBlur = 0;
         ctx.restore();
 
-        for (let i = 0; i < 10; i++) {
-            const angle = game.time * 0.5 + i * Math.PI / 5;
+        // Rotating particles
+        const particleCount = Math.max(6, Math.min(10, Math.floor(W / 80)));
+        for (let i = 0; i < particleCount; i++) {
+            const angle = game.time * 0.5 + i * Math.PI / particleCount * 2;
             const dist = shieldRadius + 2 + 5 * Math.sin(game.time * 1.6 + i * 1.3);
             const px = Math.cos(angle) * dist;
             const py = Math.sin(angle) * dist;
@@ -1052,38 +1119,15 @@
             }
         }
 
-        for (let i = 0; i < 3; i++) {
-            const sparklePhase = game.time * 1.5 + i * 2.1;
-            const angle = sparklePhase % (Math.PI * 2);
-            const dist = shieldRadius * (0.6 + 0.4 * Math.sin(sparklePhase * 0.7 + i));
-            const sx = Math.cos(angle + game.time * 0.3) * dist;
-            const sy = Math.sin(angle + game.time * 0.3) * dist;
-            const size = 2 + Math.sin(sparklePhase * 1.3) * 1.5;
-            
-            if (size > 0.5 && i < activeSegs / 2.5) {
-                ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
-                ctx.shadowBlur = 25;
-                ctx.fillStyle = `rgba(255, 255, 255, ${0.2 + 0.3 * Math.sin(sparklePhase * 2)})`;
-                ctx.beginPath();
-                for (let j = 0; j < 8; j++) {
-                    const a = j / 8 * Math.PI * 2 + game.time * 0.5;
-                    const r2 = j % 2 === 0 ? size * 2 : size * 0.5;
-                    if (j === 0) ctx.moveTo(sx + Math.cos(a) * r2, sy + Math.sin(a) * r2);
-                    else ctx.lineTo(sx + Math.cos(a) * r2, sy + Math.sin(a) * r2);
-                }
-                ctx.closePath();
-                ctx.fill();
-                ctx.shadowBlur = 0;
-            }
-        }
-
+        // Health percentage
         const isDanger = healthPercent <= 0.2;
         ctx.shadowColor = `rgba(200, 220, 255, ${0.4 * glowIntensity})`;
         ctx.shadowBlur = 25;
-        ctx.fillStyle = isDanger ? `rgba(255, 80, 80, ${0.6 + 0.4 * Math.sin(game.time * 4)})` : `rgba(220, 240, 255, ${0.4 + 0.4 * glowIntensity})`;
-        ctx.font = 'bold 18px Arial';
+        const percentSize = Math.max(12, Math.min(20, W / 40));
+        ctx.font = `bold ${percentSize}px Arial`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.fillStyle = isDanger ? `rgba(255, 80, 80, ${0.6 + 0.4 * Math.sin(game.time * 4)})` : `rgba(220, 240, 255, ${0.4 + 0.4 * glowIntensity})`;
         ctx.fillText(Math.round(healthPercent * 100) + '%', 0, 0);
         ctx.shadowBlur = 0;
 
@@ -1098,7 +1142,8 @@
             const damageLevel = game.damageLevel;
 
             if (damageLevel >= 2) {
-                for (let i = 0; i < damageLevel * 2; i++) {
+                const sparkCount = Math.max(2, Math.min(8, damageLevel * 2));
+                for (let i = 0; i < sparkCount; i++) {
                     const angle = Math.random() * Math.PI * 2;
                     const dist = (0.2 + Math.random() * 0.4) * shipSize;
                     const sx = Math.cos(angle) * dist;
@@ -1117,7 +1162,8 @@
             }
 
             if (damageLevel >= 3) {
-                for (let i = 0; i < 5; i++) {
+                const fireCount = Math.max(3, Math.min(8, Math.floor(W / 120)));
+                for (let i = 0; i < fireCount; i++) {
                     const angle = -Math.PI/2 + (Math.random() - 0.5) * 1.5;
                     const dist = (0.3 + Math.random() * 0.3) * shipSize;
                     const fx = Math.cos(angle) * dist + (Math.random() - 0.5) * 20;
@@ -1150,9 +1196,10 @@
             }
             ctx.globalAlpha = 1;
 
+            // Label
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            const labelFontSize = 18 / 2;
+            const labelFontSize = Math.max(6, Math.min(9, shipSize / 30));
             ctx.font = `bold ${labelFontSize}px Arial, sans-serif`;
             ctx.shadowColor = 'rgba(0,0,0,0.9)';
             ctx.shadowBlur = 10;
@@ -1183,18 +1230,20 @@
                     ctx.save();
                     ctx.translate(l.x1, l.y1);
                     ctx.rotate(angle);
-                    ctx.drawImage(images.laser, 0, -12, len, 24);
+                    const laserHeight = Math.max(12, Math.min(24, W / 40));
+                    ctx.drawImage(images.laser, 0, -laserHeight/2, len, laserHeight);
                     ctx.restore();
                 } else {
                     ctx.shadowColor = '#aaccff';
                     ctx.shadowBlur = 40;
-                    ctx.lineWidth = 8;
+                    const laserWidth = Math.max(4, Math.min(8, W / 100));
+                    ctx.lineWidth = laserWidth;
                     ctx.strokeStyle = '#aaccff';
                     ctx.beginPath();
                     ctx.moveTo(l.x1, l.y1);
                     ctx.lineTo(cx2, cy2);
                     ctx.stroke();
-                    ctx.lineWidth = 3;
+                    ctx.lineWidth = Math.max(1.5, Math.min(3, W / 250));
                     ctx.strokeStyle = '#ffffff';
                     ctx.beginPath();
                     ctx.moveTo(l.x1, l.y1);
@@ -1262,11 +1311,13 @@
             }
         }
 
+        // Crosshair
+        const crosshairSize = Math.max(30, Math.min(60, W / 16));
         ctx.strokeStyle = 'rgba(200, 220, 255, 0.2)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([8, 8]);
+        ctx.lineWidth = Math.max(1.5, Math.min(3, W / 300));
+        ctx.setLineDash([Math.max(4, Math.min(10, W / 80)), Math.max(4, Math.min(10, W / 80))]);
         ctx.beginPath();
-        ctx.arc(W / 2, H / 2, 45, 0, Math.PI * 2);
+        ctx.arc(W / 2, H / 2, crosshairSize, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
@@ -1289,7 +1340,7 @@
                 if (!game.isAnswered) {
                     applyDamage();
                     const shipX = W / 2;
-                    const shipY = H - 420 - 10 + 210;
+                    const shipY = H - getShipSize() / 2 - 10;
                     createExplosion(shipX, shipY, false);
                     game.hitFlash = 0.5;
                     game.shakeIntensity = 25;
@@ -1362,7 +1413,6 @@
     canvas.addEventListener('touchstart', handleClick, { passive: false });
     restartBtn.addEventListener('click', () => {
         startGame();
-        // При рестарте также инициализируем звук
         initAudio();
     });
     restartBtn.addEventListener('touchstart', (e) => {
@@ -1371,13 +1421,15 @@
         initAudio();
     });
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => {
+        setTimeout(resize, 300);
+    });
 
     // ============================================================
     //  22. INIT
     // ============================================================
     async function init() {
         await loadAllAssets();
-        // ПРЕДЗАГРУЖАЕМ звуки (без воспроизведения)
         preloadSounds();
         console.log('✅ Assets ready.');
         console.log('🚀 Plural Strike — FULL SOUND SYSTEM ACTIVE!');
@@ -1388,7 +1440,7 @@
         console.log('   - alarm.mp3');
         console.log('   - ambient.mp3');
         console.log('');
-        console.log('🎵 Звуки активируются при первом клике или наведении на врага!');
+        console.log('📱 Адаптивная версия для телефонов!');
         startGame();
         gameLoop();
     }
