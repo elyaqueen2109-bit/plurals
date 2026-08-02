@@ -154,37 +154,31 @@
     const restartBtn = document.getElementById('restartBtn');
 
     // ============================================================
-    //  4. ЗАГРУЗКА КАРТИНОК
+    //  4. ЗАГРУЗКА КАРТИНОК ✅ ИСПРАВЛЕНО
     // ============================================================
     function loadImage(src) {
         return new Promise((resolve) => {
             const img = new Image();
-            img.src = src;
             img.onload = () => {
                 console.log('✅ Загружена:', src);
                 resolve(img);
             };
             img.onerror = () => {
                 console.warn('⚠️ НЕ загрузилась:', src);
-                // Заглушка
-                const dummy = document.createElement('canvas');
-                dummy.width = 200;
-                dummy.height = 200;
-                const dctx = dummy.getContext('2d');
-                const grad = dctx.createRadialGradient(100, 100, 0, 100, 100, 100);
-                grad.addColorStop(0, '#ffff00');
-                grad.addColorStop(0.3, '#ff8800');
-                grad.addColorStop(0.7, '#ff4400');
-                grad.addColorStop(1, '#ff0000');
-                dctx.fillStyle = grad;
-                dctx.fillRect(0, 0, 200, 200);
-                dctx.fillStyle = 'white';
-                dctx.font = '60px Arial';
-                dctx.textAlign = 'center';
-                dctx.textBaseline = 'middle';
-                dctx.fillText('💥', 100, 100);
-                resolve(dummy);
+                // ✅ ИСПРАВЛЕНО: создаем Image-заглушку, а не Canvas
+                const fallback = new Image();
+                fallback.onload = () => resolve(fallback);
+                fallback.src = 'data:image/svg+xml;base64,' + btoa(`
+                    <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+                        <rect width="200" height="200" fill="#ff4400" rx="20"/>
+                        <circle cx="100" cy="100" r="70" fill="#ffaa00"/>
+                        <text x="100" y="125" font-size="80" text-anchor="middle" fill="white">💥</text>
+                        <text x="100" y="180" font-size="18" text-anchor="middle" fill="#ffdd00">${src.split('/').pop()}</text>
+                    </svg>
+                `);
             };
+            // ✅ ИСПРАВЛЕНО: добавляем timestamp для обхода кеша
+            img.src = src + '?v=' + Date.now();
         });
     }
 
@@ -198,9 +192,10 @@
         images.explosion = loaded[7];
         
         console.log('💥 Картинка взрыва:', images.explosion ? 'ЗАГРУЖЕНА' : 'ОТСУТСТВУЕТ');
-        console.log('📏 Размер explosion:', images.explosion.width, 'x', images.explosion.height);
+        console.log('🔫 Картинка лазера:', images.laser ? 'ЗАГРУЖЕНА' : 'ОТСУТСТВУЕТ');
+        console.log('📏 Размер explosion:', images.explosion?.width, 'x', images.explosion?.height);
         
-        startGame();
+        // ✅ ИСПРАВЛЕНО: убрали startGame() отсюда!
     }
 
     // ============================================================
@@ -294,7 +289,6 @@
     function createExplosion(x, y) {
         console.log('💥 ВЗРЫВ в точке:', x, y);
         
-        // 1. КАРТИНКА ВЗРЫВА
         game.explosions.push({
             type: 'image',
             x, y,
@@ -304,7 +298,6 @@
             speed: 0.008
         });
 
-        // 2. ОГНЕННЫЙ ШАР (для надёжности)
         game.explosions.push({
             type: 'fireball',
             x, y,
@@ -314,7 +307,6 @@
             speed: 0.01
         });
 
-        // 3. ИСКРЫ
         for (let i = 0; i < 30; i++) {
             const angle = Math.random() * Math.PI * 2;
             const speed = 2 + Math.random() * 7;
@@ -536,13 +528,10 @@
             }
         }
 
-        // ============================================================
-        //  ★★★ ВЗРЫВЫ — ГАРАНТИРОВАННО ВИДНЫ ★★★
-        // ============================================================
+        // --- ВЗРЫВЫ ---
         for (let i = game.explosions.length - 1; i >= 0; i--) {
             const exp = game.explosions[i];
 
-            // --- КАРТИНКА ВЗРЫВА ---
             if (exp.type === 'image') {
                 exp.life -= exp.speed;
                 exp.scale += (exp.maxScale - exp.scale) * 0.045;
@@ -568,7 +557,6 @@
                 }
             }
 
-            // --- ОГНЕННЫЙ ШАР (ВСЕГДА ВИДЕН) ---
             if (exp.type === 'fireball') {
                 exp.life -= exp.speed;
                 exp.scale += (exp.maxScale - exp.scale) * 0.045;
@@ -594,7 +582,6 @@
                 ctx.fill();
             }
 
-            // --- ИСКРЫ ---
             if (exp.type === 'spark') {
                 exp.life -= exp.decay;
                 exp.x += exp.vx || 0;
@@ -698,13 +685,20 @@
     window.addEventListener('resize', resize);
 
     // ============================================================
-    //  16. СТАРТ
+    //  16. СТАРТ ✅ ИСПРАВЛЕНО
     // ============================================================
-    loadAllAssets();
-    gameLoop();
+    // ✅ ИСПРАВЛЕНО: теперь ждем загрузки картинок перед стартом
+    async function init() {
+        await loadAllAssets();
+        console.log('✅ Все картинки загружены, запускаем игру!');
+        startGame();
+        gameLoop();
+    }
 
-    console.log('🚀 Plural Strike v7 — ВЗРЫВ ТОЧНО БУДЕТ ВИДЕН!');
-    console.log('📌 Кликни по кораблю — увидишь ОГНЕННЫЙ ШАР + картинку!');
+    init();
+
+    console.log('🚀 Plural Strike v8 — ИСПРАВЛЕННАЯ ВЕРСИЯ!');
+    console.log('📌 Кликни по кораблю — увидишь взрыв и лазер!');
 </script>
 </body>
 </html>
