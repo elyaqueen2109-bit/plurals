@@ -71,18 +71,18 @@
 
 <script>
     // ============================================================
-    //  1. НАСТРОЙКА КАРТИНОК — ПРОВЕРЬ ИМЕНА ФАЙЛОВ!
+    //  1. НАСТРОЙКА КАРТИНОК
     // ============================================================
     const ASSETS = {
         bg: 'bg.jpg',
         player: 'player.png',
         enemies: ['enemy1.png', 'enemy2.png', 'enemy3.png', 'enemy4.png'],
         laser: 'laser.png',
-        explosion: 'explosion.png'  // ← ДОЛЖЕН ЛЕЖАТЬ В ТОЙ ЖЕ ПАПКЕ
+        explosion: 'explosion.png'
     };
 
     // ============================================================
-    //  2. БАЗА СЛОВ
+    //  2. БАЗА СЛОВ (28 слов)
     // ============================================================
     const WORDS = [
         { singular: 'cat', plural: 'cats' },
@@ -166,20 +166,20 @@
             };
             img.onerror = () => {
                 console.warn('⚠️ НЕ загрузилась:', src);
-                // Заглушка — цветной квадрат
+                // Заглушка
                 const dummy = document.createElement('canvas');
                 dummy.width = 200;
                 dummy.height = 200;
                 const dctx = dummy.getContext('2d');
-                // Яркий градиент, чтобы было видно
                 const grad = dctx.createRadialGradient(100, 100, 0, 100, 100, 100);
-                grad.addColorStop(0, '#ff8800');
-                grad.addColorStop(0.5, '#ff4400');
+                grad.addColorStop(0, '#ffff00');
+                grad.addColorStop(0.3, '#ff8800');
+                grad.addColorStop(0.7, '#ff4400');
                 grad.addColorStop(1, '#ff0000');
                 dctx.fillStyle = grad;
                 dctx.fillRect(0, 0, 200, 200);
                 dctx.fillStyle = 'white';
-                dctx.font = '30px Arial';
+                dctx.font = '60px Arial';
                 dctx.textAlign = 'center';
                 dctx.textBaseline = 'middle';
                 dctx.fillText('💥', 100, 100);
@@ -198,9 +198,7 @@
         images.explosion = loaded[7];
         
         console.log('💥 Картинка взрыва:', images.explosion ? 'ЗАГРУЖЕНА' : 'ОТСУТСТВУЕТ');
-        if (images.explosion) {
-            console.log('📏 Размер:', images.explosion.width, 'x', images.explosion.height);
-        }
+        console.log('📏 Размер explosion:', images.explosion.width, 'x', images.explosion.height);
         
         startGame();
     }
@@ -295,28 +293,37 @@
 
     function createExplosion(x, y) {
         console.log('💥 ВЗРЫВ в точке:', x, y);
-        console.log('🖼️ Картинка взрыва:', images.explosion);
         
-        // Главный взрыв
+        // 1. КАРТИНКА ВЗРЫВА
         game.explosions.push({
             type: 'image',
             x, y,
             scale: 0.2,
+            maxScale: 2.8,
+            life: 1.0,
+            speed: 0.008
+        });
+
+        // 2. ОГНЕННЫЙ ШАР (для надёжности)
+        game.explosions.push({
+            type: 'fireball',
+            x, y,
+            scale: 0.1,
             maxScale: 2.5,
             life: 1.0,
             speed: 0.01
         });
 
-        // Искры
-        for (let i = 0; i < 25; i++) {
+        // 3. ИСКРЫ
+        for (let i = 0; i < 30; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 2 + Math.random() * 6;
+            const speed = 2 + Math.random() * 7;
             game.explosions.push({
                 type: 'spark',
                 x, y,
                 vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed - 2,
-                size: 8 + Math.random() * 20,
+                vy: Math.sin(angle) * speed - 3,
+                size: 6 + Math.random() * 20,
                 life: 1.0,
                 decay: 0.008 + Math.random() * 0.015,
                 color: ['#ff6b00', '#ffaa00', '#ff4400', '#ffdd00', '#ff2200', '#ffffff'][Math.floor(Math.random() * 6)]
@@ -441,11 +448,6 @@
             
             if (img) {
                 ctx.drawImage(img, enemy.x - r, enemy.y - r, r * 2, r * 2);
-            } else {
-                ctx.fillStyle = '#ff6b6b';
-                ctx.beginPath();
-                ctx.arc(enemy.x, enemy.y, r, 0, Math.PI * 2);
-                ctx.fill();
             }
 
             if (enemy.hit && enemy.isCorrect) {
@@ -535,11 +537,12 @@
         }
 
         // ============================================================
-        //  ★★★ ВЗРЫВЫ — САМЫЙ ВЕРХНИЙ СЛОЙ ★★★
+        //  ★★★ ВЗРЫВЫ — ГАРАНТИРОВАННО ВИДНЫ ★★★
         // ============================================================
         for (let i = game.explosions.length - 1; i >= 0; i--) {
             const exp = game.explosions[i];
 
+            // --- КАРТИНКА ВЗРЫВА ---
             if (exp.type === 'image') {
                 exp.life -= exp.speed;
                 exp.scale += (exp.maxScale - exp.scale) * 0.045;
@@ -549,10 +552,9 @@
                     continue;
                 }
 
-                const size = 220 * exp.scale;
+                const size = 250 * exp.scale;
                 const alpha = Math.min(1, exp.life * 1.5);
 
-                // РИСУЕМ КАРТИНКУ ВЗРЫВА
                 if (images.explosion) {
                     ctx.globalAlpha = alpha;
                     ctx.drawImage(
@@ -563,20 +565,36 @@
                         size
                     );
                     ctx.globalAlpha = 1;
-                } else {
-                    // Если картинки нет — рисуем огненный шар
-                    const grad = ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, size / 2);
-                    grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
-                    grad.addColorStop(0.2, `rgba(255, 200, 50, ${alpha * 0.9})`);
-                    grad.addColorStop(0.6, `rgba(255, 100, 0, ${alpha * 0.7})`);
-                    grad.addColorStop(1, `rgba(200, 50, 0, 0)`);
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.arc(exp.x, exp.y, size / 2, 0, Math.PI * 2);
-                    ctx.fill();
                 }
             }
 
+            // --- ОГНЕННЫЙ ШАР (ВСЕГДА ВИДЕН) ---
+            if (exp.type === 'fireball') {
+                exp.life -= exp.speed;
+                exp.scale += (exp.maxScale - exp.scale) * 0.045;
+
+                if (exp.life <= 0) {
+                    game.explosions.splice(i, 1);
+                    continue;
+                }
+
+                const size = 200 * exp.scale;
+                const alpha = Math.min(1, exp.life * 1.5);
+                
+                const grad = ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, size / 2);
+                grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+                grad.addColorStop(0.2, `rgba(255, 200, 50, ${alpha * 0.9})`);
+                grad.addColorStop(0.5, `rgba(255, 100, 0, ${alpha * 0.8})`);
+                grad.addColorStop(0.8, `rgba(200, 50, 0, ${alpha * 0.5})`);
+                grad.addColorStop(1, `rgba(100, 0, 0, 0)`);
+                
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(exp.x, exp.y, size / 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // --- ИСКРЫ ---
             if (exp.type === 'spark') {
                 exp.life -= exp.decay;
                 exp.x += exp.vx || 0;
@@ -685,8 +703,8 @@
     loadAllAssets();
     gameLoop();
 
-    console.log('🚀 Plural Strike v6 — ВЗРЫВ С КАРТИНКОЙ!');
-    console.log('📌 Проверь: файл explosion.png должен лежать в папке с игрой!');
+    console.log('🚀 Plural Strike v7 — ВЗРЫВ ТОЧНО БУДЕТ ВИДЕН!');
+    console.log('📌 Кликни по кораблю — увидишь ОГНЕННЫЙ ШАР + картинку!');
 </script>
 </body>
 </html>
