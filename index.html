@@ -5,14 +5,82 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Plural Strike | Космический тренажёр</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-        body { background: #0a0f1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; touch-action: none; }
-        #gameWrapper { position: relative; width: 100%; max-width: 1200px; aspect-ratio: 16 / 9; background: #0a0f1a; border-radius: 20px; overflow: hidden; box-shadow: 0 0 60px rgba(0, 150, 255, 0.2); touch-action: none; }
-        #gameCanvas { display: block; width: 100%; height: 100%; background: #0a0f1a; cursor: crosshair; touch-action: none; }
-        #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-        #scorePanel { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; color: white; font-size: clamp(16px, 2.5vw, 28px); font-weight: bold; text-shadow: 0 0 20px rgba(0, 200, 255, 0.5); pointer-events: none; z-index: 10; }
-        #scorePanel span { background: rgba(0, 0, 0, 0.6); padding: 8px 20px; border-radius: 30px; backdrop-filter: blur(4px); border: 1px solid rgba(255, 255, 255, 0.15); }
-        #scorePanel .highlight { color: #ffd966; }
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            user-select: none; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        body { 
+            background: #0a0f1a; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            overflow: hidden; 
+            touch-action: none; 
+        }
+
+        #gameWrapper { 
+            position: relative; 
+            width: 100%; 
+            max-width: 1200px; 
+            aspect-ratio: 16 / 9; 
+            background: #0a0f1a; 
+            border-radius: 20px; 
+            overflow: hidden; 
+            box-shadow: 0 0 60px rgba(0, 150, 255, 0.2); 
+            touch-action: none; 
+        }
+
+        #gameCanvas { 
+            display: block; 
+            width: 100%; 
+            height: 100%; 
+            background: #0a0f1a; 
+            cursor: crosshair; 
+            touch-action: none; 
+        }
+
+        #ui { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            pointer-events: none; 
+        }
+
+        #scorePanel { 
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            right: 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            color: white; 
+            font-size: clamp(16px, 2.5vw, 28px); 
+            font-weight: bold; 
+            text-shadow: 0 0 20px rgba(0, 200, 255, 0.5); 
+            pointer-events: none; 
+            z-index: 10; 
+        }
+
+        #scorePanel span { 
+            background: rgba(0, 0, 0, 0.6); 
+            padding: 8px 20px; 
+            border-radius: 30px; 
+            backdrop-filter: blur(4px); 
+            border: 1px solid rgba(255, 255, 255, 0.15); 
+        }
+
+        #scorePanel .highlight { 
+            color: #ffd966; 
+        }
+
         #wordDisplay { 
             position: absolute; 
             bottom: 5%; 
@@ -32,19 +100,108 @@
             backdrop-filter: blur(4px); 
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        #livesDisplay { position: absolute; top: 20px; right: 20px; font-size: clamp(20px, 3vw, 36px); color: #ff4757; text-shadow: 0 0 20px rgba(255, 0, 0, 0.5); pointer-events: none; z-index: 10; background: rgba(0, 0, 0, 0.5); padding: 8px 20px; border-radius: 30px; backdrop-filter: blur(4px); }
-        #gameOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; justify-content: center; align-items: center; background: rgba(0, 0, 0, 0.8); z-index: 100; backdrop-filter: blur(10px); flex-direction: column; pointer-events: auto; }
-        #gameOverlay.show { display: flex; }
-        #gameOverlay h1 { color: white; font-size: clamp(36px, 6vw, 80px); margin-bottom: 10px; text-shadow: 0 0 40px rgba(255, 215, 0, 0.6); }
-        #gameOverlay p { color: #b0d0e0; font-size: clamp(18px, 2vw, 32px); margin-bottom: 10px; }
-        #gameOverlay .final-score { color: #ffd966; font-size: clamp(40px, 5vw, 70px); font-weight: bold; margin: 10px 0 20px; }
-        #restartBtn { padding: 16px 50px; font-size: clamp(20px, 2vw, 30px); background: #ff9f2e; border: none; border-radius: 60px; color: #1a2a3a; font-weight: bold; cursor: pointer; pointer-events: auto; box-shadow: 0 8px 0 #a35f12; transition: 0.08s ease; text-transform: uppercase; letter-spacing: 2px; touch-action: manipulation; }
-        #restartBtn:active { transform: translateY(6px); box-shadow: 0 2px 0 #a35f12; }
+
+        #livesDisplay { 
+            position: absolute; 
+            top: 20px; 
+            right: 20px; 
+            font-size: clamp(20px, 3vw, 36px); 
+            color: #ff4757; 
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5); 
+            pointer-events: none; 
+            z-index: 10; 
+            background: rgba(0, 0, 0, 0.5); 
+            padding: 8px 20px; 
+            border-radius: 30px; 
+            backdrop-filter: blur(4px); 
+        }
+
+        #gameOverlay { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            display: none; 
+            justify-content: center; 
+            align-items: center; 
+            background: rgba(0, 0, 0, 0.8); 
+            z-index: 100; 
+            backdrop-filter: blur(10px); 
+            flex-direction: column; 
+            pointer-events: auto; 
+        }
+
+        #gameOverlay.show { 
+            display: flex; 
+        }
+
+        #gameOverlay h1 { 
+            color: white; 
+            font-size: clamp(36px, 6vw, 80px); 
+            margin-bottom: 10px; 
+            text-shadow: 0 0 40px rgba(255, 215, 0, 0.6); 
+        }
+
+        #gameOverlay p { 
+            color: #b0d0e0; 
+            font-size: clamp(18px, 2vw, 32px); 
+            margin-bottom: 10px; 
+        }
+
+        #gameOverlay .final-score { 
+            color: #ffd966; 
+            font-size: clamp(40px, 5vw, 70px); 
+            font-weight: bold; 
+            margin: 10px 0 20px; 
+        }
+
+        #restartBtn { 
+            padding: 16px 50px; 
+            font-size: clamp(20px, 2vw, 30px); 
+            background: #ff9f2e; 
+            border: none; 
+            border-radius: 60px; 
+            color: #1a2a3a; 
+            font-weight: bold; 
+            cursor: pointer; 
+            pointer-events: auto; 
+            box-shadow: 0 8px 0 #a35f12; 
+            transition: 0.08s ease; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            touch-action: manipulation; 
+        }
+
+        #restartBtn:active { 
+            transform: translateY(6px); 
+            box-shadow: 0 2px 0 #a35f12; 
+        }
+
         @media (max-width: 600px) {
-            #wordDisplay { padding: 4px 16px; bottom: 3%; font-size: clamp(20px, 6vw, 32px); }
-            #scorePanel { top: 10px; left: 10px; right: 10px; font-size: clamp(12px, 3vw, 18px); }
-            #scorePanel span { padding: 4px 12px; }
-            #livesDisplay { top: 10px; right: 10px; font-size: clamp(14px, 3vw, 22px); padding: 4px 12px; }
+            #wordDisplay { 
+                padding: 4px 16px; 
+                bottom: 3%; 
+                font-size: clamp(20px, 6vw, 32px); 
+            }
+
+            #scorePanel { 
+                top: 10px; 
+                left: 10px; 
+                right: 10px; 
+                font-size: clamp(12px, 3vw, 18px); 
+            }
+
+            #scorePanel span { 
+                padding: 4px 12px; 
+            }
+
+            #livesDisplay { 
+                top: 10px; 
+                right: 10px; 
+                font-size: clamp(14px, 3vw, 22px); 
+                padding: 4px 12px; 
+            }
         }
     </style>
 </head>
@@ -52,14 +209,18 @@
 
 <div id="gameWrapper">
     <canvas id="gameCanvas"></canvas>
+
     <div id="ui">
         <div id="scorePanel">
             <span>🎯 Очки: <span id="scoreText" class="highlight">0</span></span>
             <span>📦 <span id="roundText" class="highlight">1</span>/28</span>
         </div>
+
         <div id="livesDisplay">❤️ <span id="livesText">5</span></div>
+
         <div id="wordDisplay">CAT</div>
     </div>
+
     <div id="gameOverlay">
         <h1>🏆 Игра окончена!</h1>
         <p>Твой результат:</p>
@@ -82,7 +243,7 @@
     };
 
     // ============================================================
-    //  2. БАЗА СЛОВ (28 слов)
+    //  2. БАЗА СЛОВ — 28 слов
     // ============================================================
     const WORDS = [
         { singular: 'cat', plural: 'cats' },
@@ -131,18 +292,26 @@
         W = canvas.width;
         H = canvas.height;
     }
+
     resize();
     window.addEventListener('resize', resize);
 
     let images = {};
+
     let game = {
-        score: 0, lives: 5, round: 0, words: [],
-        currentWord: null, enemies: [],
+        score: 0,
+        lives: 5,
+        round: 0,
+        words: [],
+        currentWord: null,
+        enemies: [],
         player: { x: 0, y: 0 },
-        laser: null, 
+        laser: null,
         explosions: [],
-        isAnswered: false, isGameOver: false,
-        state: 'playing', time: 0
+        isAnswered: false,
+        isGameOver: false,
+        state: 'playing',
+        time: 0
     };
 
     const scoreText = document.getElementById('scoreText');
@@ -159,39 +328,40 @@
     function loadImage(src) {
         return new Promise((resolve) => {
             const img = new Image();
+
             img.onload = () => {
                 console.log('✅ Загружена:', src);
                 resolve(img);
             };
+
             img.onerror = () => {
                 console.warn('⚠️ НЕ загрузилась:', src);
-                // Заглушка если картинка не найдена
-                const fallback = new Image();
-                fallback.onload = () => resolve(fallback);
-                fallback.src = 'data:image/svg+xml;base64,' + btoa(`
-                    <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
-                        <rect width="200" height="200" fill="#ff4400" rx="20"/>
-                        <circle cx="100" cy="100" r="70" fill="#ffaa00"/>
-                        <text x="100" y="125" font-size="80" text-anchor="middle" fill="white">💥</text>
-                        <text x="100" y="180" font-size="18" text-anchor="middle" fill="#ffdd00">${src.split('/').pop()}</text>
-                    </svg>
-                `);
+                resolve(null);
             };
+
             img.src = src + '?v=' + Date.now();
         });
     }
 
     async function loadAllAssets() {
-        const paths = [ASSETS.bg, ASSETS.player, ...ASSETS.enemies, ASSETS.laser, ASSETS.explosion];
+        const paths = [
+            ASSETS.bg,
+            ASSETS.player,
+            ...ASSETS.enemies,
+            ASSETS.laser,
+            ASSETS.explosion
+        ];
+
         const loaded = await Promise.all(paths.map(p => loadImage(p)));
+
         images.bg = loaded[0];
         images.player = loaded[1];
         images.enemies = loaded.slice(2, 6);
         images.laser = loaded[6];
         images.explosion = loaded[7];
-        
-        console.log('💥 Картинка взрыва:', images.explosion ? 'ЗАГРУЖЕНА' : 'ОТСУТСТВУЕТ');
-        console.log('🔫 Картинка лазера:', images.laser ? 'ЗАГРУЖЕНА' : 'ОТСУТСТВУЕТ');
+
+        console.log('💥 Картинка взрыва:', images.explosion ? 'ЗАГРУЖЕНА' : 'НЕТ, БУДЕТ ГРАФИЧЕСКИЙ ВЗРЫВ');
+        console.log('🔫 Картинка лазера:', images.laser ? 'ЗАГРУЖЕНА' : 'НЕТ, БУДЕТ ГРАФИЧЕСКИЙ ЛАЗЕР');
     }
 
     // ============================================================
@@ -200,11 +370,22 @@
     function generateWrongPlurals(correct, singular) {
         const wrongs = new Set();
         const candidates = [];
+
         candidates.push(singular + 's');
         candidates.push(singular + 'es');
-        if (singular.endsWith('y')) candidates.push(singular.slice(0, -1) + 'ies');
-        if (singular.endsWith('f')) candidates.push(singular.slice(0, -1) + 'ves');
-        if (singular.endsWith('fe')) candidates.push(singular.slice(0, -2) + 'ves');
+
+        if (singular.endsWith('y')) {
+            candidates.push(singular.slice(0, -1) + 'ies');
+        }
+
+        if (singular.endsWith('f')) {
+            candidates.push(singular.slice(0, -1) + 'ves');
+        }
+
+        if (singular.endsWith('fe')) {
+            candidates.push(singular.slice(0, -2) + 'ves');
+        }
+
         candidates.push(singular + 'x');
         candidates.push(singular.slice(0, -1) + 's');
 
@@ -220,21 +401,31 @@
             'fish': ['fishes', 'fishs', 'fishess'],
             'deer': ['deers', 'deeres', 'deeries']
         };
+
         if (exceptions[singular]) {
-            for (let w of exceptions[singular]) candidates.push(w);
+            for (let w of exceptions[singular]) {
+                candidates.push(w);
+            }
         }
 
         for (let w of candidates) {
-            if (w !== correct && w.length > 1) wrongs.add(w);
-            if (wrongs.size >= 3) break;
+            if (w !== correct && w.length > 1) {
+                wrongs.add(w);
+            }
+
+            if (wrongs.size >= 3) {
+                break;
+            }
         }
 
         const filler = ['abcs', 'xyzs', 'qwerty', 'plurals', 'wordss', 'testes'];
         let idx = 0;
+
         while (wrongs.size < 3) {
             wrongs.add(filler[idx % filler.length] + (idx + 1));
             idx++;
         }
+
         return Array.from(wrongs).slice(0, 3);
     }
 
@@ -245,7 +436,9 @@
         const correct = wordObj.plural;
         const singular = wordObj.singular;
         const wrongs = generateWrongPlurals(correct, singular);
+
         let options = [correct, ...wrongs];
+
         for (let i = options.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [options[i], options[j]] = [options[j], options[i]];
@@ -254,44 +447,88 @@
         const enemies = [];
         const count = 4;
         const spacing = W / (count + 1);
+
         for (let i = 0; i < count; i++) {
             const x = spacing * (i + 1) + (Math.random() - 0.5) * 60;
             const y = -80 - Math.random() * 100;
             const type = Math.floor(Math.random() * 4);
+
             enemies.push({
-                x, y,
+                x,
+                y,
                 targetX: x + (Math.random() - 0.5) * 40,
-                type, speed: 0.8 + Math.random() * 0.6,
+                type,
+                speed: 0.8 + Math.random() * 0.6,
                 word: options[i],
                 isCorrect: options[i] === correct,
                 radius: 60,
                 scale: 0.8 + Math.random() * 0.3,
                 wobble: Math.random() * 100,
                 wobbleSpeed: 0.02 + Math.random() * 0.02,
-                alive: true, hit: false,
+                alive: true,
+                hit: false,
                 glowPhase: Math.random() * Math.PI * 2
             });
         }
+
         return enemies;
     }
 
     // ============================================================
-    //  7. ЛАЗЕР И ВЗРЫВЫ (УПРОЩЕННАЯ ВЕРСИЯ)
+    //  7. ЛАЗЕР И ВЗРЫВЫ
     // ============================================================
     function fireLaser(fromX, fromY, toX, toY) {
-        game.laser = { x1: fromX, y1: fromY, x2: toX, y2: toY, progress: 0, active: true };
+        game.laser = {
+            x1: fromX,
+            y1: fromY,
+            x2: toX,
+            y2: toY,
+            progress: 0,
+            active: true
+        };
     }
 
-    // ★★★ ПРОСТАЯ ФУНКЦИЯ ВЗРЫВА ★★★
     function createExplosion(x, y) {
         console.log('💥 ВЗРЫВ в точке:', x, y);
+
+        // Огненный шар
         game.explosions.push({
-            x: x,
-            y: y,
-            scale: 0.1,        // Начинаем с маленького
-            maxScale: 3.0,     // Вырастаем до такого размера
-            life: 1.0,         // Полностью видимый
-            speed: 0.015       // Скорость затухания
+            type: 'fireball',
+            x,
+            y,
+            scale: 0.1,
+            maxScale: 2.5,
+            life: 1.0,
+            speed: 0.012
+        });
+
+        // Искры
+        for (let i = 0; i < 36; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2 + Math.random() * 8;
+
+            game.explosions.push({
+                type: 'spark',
+                x,
+                y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 2,
+                size: 4 + Math.random() * 16,
+                life: 1.0,
+                decay: 0.008 + Math.random() * 0.015,
+                color: ['#ff6b00', '#ffaa00', '#ff4400', '#ffdd00', '#ff2200', '#ffffff'][Math.floor(Math.random() * 6)]
+            });
+        }
+
+        // Ударная волна
+        game.explosions.push({
+            type: 'ring',
+            x,
+            y,
+            radius: 10,
+            maxRadius: 160,
+            life: 1.0,
+            speed: 0.02
         });
     }
 
@@ -299,28 +536,36 @@
     //  8. ИНИЦИАЛИЗАЦИЯ РАУНДА
     // ============================================================
     function startRound() {
-        if (game.round >= game.words.length) { endGame(true); return; }
+        if (game.round >= game.words.length) {
+            endGame(true);
+            return;
+        }
+
         const wordObj = game.words[game.round];
+
         game.currentWord = wordObj;
         game.enemies = createEnemies(wordObj);
         game.isAnswered = false;
         game.laser = null;
+
+        canvas.style.cursor = 'crosshair';
+
         wordDisplay.textContent = wordObj.singular.toUpperCase();
         roundText.textContent = game.round + 1;
     }
 
     // ============================================================
-    //  9. ОБРАБОТКА КЛИКА
+    //  9. ОПРЕДЕЛЕНИЕ ОБЪЕКТА ПОД КУРСОРОМ
     // ============================================================
-    function handleClick(e) {
-        if (game.isGameOver || game.isAnswered) return;
-
+    function getCanvasPoint(e) {
         const rect = canvas.getBoundingClientRect();
-        let clientX, clientY;
-        if (e.touches) {
+
+        let clientX;
+        let clientY;
+
+        if (e.touches && e.touches.length > 0) {
             clientX = e.touches[0].clientX;
             clientY = e.touches[0].clientY;
-            e.preventDefault();
         } else {
             clientX = e.clientX;
             clientY = e.clientY;
@@ -328,90 +573,187 @@
 
         const scaleX = canvas.width / rect.width;
         const scaleY = canvas.height / rect.height;
-        const x = (clientX - rect.left) * scaleX;
-        const y = (clientY - rect.top) * scaleY;
 
-        let hitEnemy = null;
+        return {
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY
+        };
+    }
+
+    function getEnemyAtPoint(x, y) {
         for (let enemy of game.enemies) {
             if (!enemy.alive) continue;
+
             const dx = x - enemy.x;
             const dy = y - enemy.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
             const hitRadius = 80 * enemy.scale;
+
             if (dist < hitRadius) {
-                hitEnemy = enemy;
-                break;
+                return enemy;
             }
         }
 
-        if (!hitEnemy) return;
+        return null;
+    }
+
+    // ============================================================
+    //  10. ОБРАБОТКА ОТВЕТА
+    // ============================================================
+    function answerEnemy(hitEnemy) {
+        if (!hitEnemy || game.isGameOver || game.isAnswered) return;
 
         game.isAnswered = true;
+
         fireLaser(W / 2, H * 0.85, hitEnemy.x, hitEnemy.y);
 
         if (hitEnemy.isCorrect) {
             hitEnemy.alive = false;
+
             game.score++;
             scoreText.textContent = game.score;
+
             createExplosion(hitEnemy.x, hitEnemy.y);
-            setTimeout(() => { 
-                game.round++; 
-                startRound(); 
-            }, 800);
+
+            setTimeout(() => {
+                game.round++;
+                startRound();
+            }, 900);
+
         } else {
             hitEnemy.alive = false;
+
             game.lives--;
             livesText.textContent = game.lives;
+
             createExplosion(hitEnemy.x, hitEnemy.y);
+
             for (let e of game.enemies) {
-                if (e.isCorrect) e.hit = true;
+                if (e.isCorrect) {
+                    e.hit = true;
+                }
             }
+
             if (game.lives <= 0) {
-                setTimeout(() => endGame(false), 800);
+                setTimeout(() => {
+                    endGame(false);
+                }, 900);
             } else {
-                setTimeout(() => { 
-                    game.round++; 
-                    startRound(); 
-                }, 1000);
+                setTimeout(() => {
+                    game.round++;
+                    startRound();
+                }, 1100);
             }
         }
     }
 
     // ============================================================
-    //  10. ОКОНЧАНИЕ ИГРЫ
+    //  11. КЛИК / ТАП
+    // ============================================================
+    function handleClick(e) {
+        if (game.isGameOver || game.isAnswered) return;
+
+        if (e.touches) {
+            e.preventDefault();
+        }
+
+        const point = getCanvasPoint(e);
+        const hitEnemy = getEnemyAtPoint(point.x, point.y);
+
+        if (!hitEnemy) return;
+
+        answerEnemy(hitEnemy);
+    }
+
+    // ============================================================
+    //  12. НАВЕДЕНИЕ МЫШИ НА ПРАВИЛЬНЫЙ ОТВЕТ
+    // ============================================================
+    function handleMouseMove(e) {
+        if (game.isGameOver || game.isAnswered) return;
+
+        const point = getCanvasPoint(e);
+        const hitEnemy = getEnemyAtPoint(point.x, point.y);
+
+        if (!hitEnemy) {
+            canvas.style.cursor = 'crosshair';
+            return;
+        }
+
+        if (hitEnemy.isCorrect) {
+            canvas.style.cursor = 'pointer';
+
+            // Главное изменение:
+            // при наведении на правильный ответ сразу запускается лазер и взрыв.
+            answerEnemy(hitEnemy);
+        } else {
+            canvas.style.cursor = 'not-allowed';
+        }
+    }
+
+    function handleMouseLeave() {
+        canvas.style.cursor = 'crosshair';
+    }
+
+    // ============================================================
+    //  13. ОКОНЧАНИЕ ИГРЫ
     // ============================================================
     function endGame(win) {
         game.isGameOver = true;
         game.state = 'gameover';
+
         finalScore.textContent = game.score;
         gameOverlay.classList.add('show');
+
         document.querySelector('#gameOverlay h1').textContent = win ? '🎉 Победа!' : '💔 Игра окончена';
     }
 
     // ============================================================
-    //  11. РИСОВАНИЕ
+    //  14. РИСОВАНИЕ
     // ============================================================
     function draw() {
         game.time += 0.02;
+
         ctx.clearRect(0, 0, W, H);
 
-        // --- ФОН ---
+        // Фон
         if (images.bg) {
             ctx.drawImage(images.bg, 0, 0, W, H);
         } else {
             ctx.fillStyle = '#0a0f1a';
             ctx.fillRect(0, 0, W, H);
+
+            // Звёзды-заглушки
+            ctx.fillStyle = 'rgba(255,255,255,0.7)';
+            for (let i = 0; i < 80; i++) {
+                const sx = (i * 97) % W;
+                const sy = (i * 53 + game.time * 20) % H;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
 
-        // --- ВРАГИ ---
+        // Враги
         for (let enemy of game.enemies) {
             if (!enemy.alive) continue;
+
             const s = enemy.scale;
             const r = enemy.radius * s;
             const img = images.enemies[enemy.type % images.enemies.length];
-            
+
             if (img) {
                 ctx.drawImage(img, enemy.x - r, enemy.y - r, r * 2, r * 2);
+            } else {
+                ctx.fillStyle = '#ff4444';
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'white';
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('👾', enemy.x, enemy.y);
             }
 
             if (enemy.hit && enemy.isCorrect) {
@@ -427,51 +769,74 @@
 
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
+
             const fontSize = Math.max(16, r * 0.5);
             ctx.font = `bold ${fontSize}px Arial, sans-serif`;
-            
+
             const glow = 0.6 + 0.4 * Math.sin(game.time * 2 + enemy.glowPhase);
-            
+
             ctx.shadowColor = 'rgba(0,0,0,0.9)';
             ctx.shadowBlur = 8;
             ctx.lineWidth = 3;
             ctx.strokeStyle = '#000000';
             ctx.strokeText(enemy.word, enemy.x, enemy.y);
-            
+
             ctx.shadowColor = `rgba(0, 200, 255, ${glow * 0.6})`;
             ctx.shadowBlur = 20 + glow * 20;
             ctx.fillStyle = `rgba(255, 255, 255, ${0.8 + glow * 0.2})`;
             ctx.fillText(enemy.word, enemy.x, enemy.y);
+
             ctx.shadowBlur = 0;
         }
 
-        // --- КОРАБЛЬ ИГРОКА ---
+        // Корабль игрока
         if (images.player) {
             const pw = 140;
             const ph = 160;
             const px = W / 2 - pw / 2;
             const py = H - ph - 10;
+
             ctx.drawImage(images.player, px, py, pw, ph);
-            
+
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.font = 'bold 18px Arial, sans-serif';
+
             ctx.shadowColor = 'rgba(0,0,0,0.9)';
             ctx.shadowBlur = 10;
             ctx.lineWidth = 3;
             ctx.strokeStyle = '#000000';
             ctx.strokeText('★ YOU', W / 2, py + ph - 20);
+
             ctx.shadowColor = 'rgba(0, 255, 200, 0.6)';
             ctx.shadowBlur = 20;
             ctx.fillStyle = '#00ffcc';
             ctx.fillText('★ YOU', W / 2, py + ph - 20);
+
             ctx.shadowBlur = 0;
+        } else {
+            const py = H - 170;
+
+            ctx.fillStyle = '#00aaff';
+            ctx.beginPath();
+            ctx.moveTo(W / 2, py);
+            ctx.lineTo(W / 2 - 60, py + 120);
+            ctx.lineTo(W / 2 + 60, py + 120);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = 'white';
+            ctx.font = '20px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🚀 YOU', W / 2, py + 70);
         }
 
-        // --- ЛАЗЕР ---
+        // Лазер
         if (game.laser && game.laser.active) {
             const l = game.laser;
+
             l.progress += 0.12;
+
             if (l.progress >= 1) {
                 l.active = false;
             } else {
@@ -479,7 +844,7 @@
                 const cy = l.y1 + (l.y2 - l.y1) * l.progress;
                 const angle = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
                 const len = Math.sqrt((l.x2 - l.x1) ** 2 + (l.y2 - l.y1) ** 2) * l.progress;
-                
+
                 if (images.laser) {
                     ctx.save();
                     ctx.translate(l.x1, l.y1);
@@ -488,87 +853,171 @@
                     ctx.restore();
                 } else {
                     ctx.shadowColor = '#00ccff';
-                    ctx.shadowBlur = 60;
-                    ctx.lineWidth = 10;
+                    ctx.shadowBlur = 40;
+
+                    ctx.lineWidth = 8;
                     ctx.strokeStyle = '#00ccff';
                     ctx.beginPath();
                     ctx.moveTo(l.x1, l.y1);
                     ctx.lineTo(cx, cy);
                     ctx.stroke();
+
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.moveTo(l.x1, l.y1);
+                    ctx.lineTo(cx, cy);
+                    ctx.stroke();
+
                     ctx.shadowBlur = 0;
                 }
             }
         }
 
-        // ★★★ ВЗРЫВЫ (ПРОСТАЯ ВЕРСИЯ) ★★★
+        // Взрывы
         for (let i = game.explosions.length - 1; i >= 0; i--) {
             const exp = game.explosions[i];
-            
-            // Увеличиваем размер
-            exp.scale += (exp.maxScale - exp.scale) * 0.05;
-            // Уменьшаем прозрачность
-            exp.life -= exp.speed;
-            
-            if (exp.life <= 0) {
-                game.explosions.splice(i, 1);
-                continue;
-            }
-            
-            const size = 200 * exp.scale;
-            const alpha = Math.min(1, exp.life * 1.5);
-            
-            if (images.explosion) {
-                ctx.globalAlpha = alpha;
-                ctx.drawImage(
-                    images.explosion,
-                    exp.x - size / 2,
-                    exp.y - size / 2,
-                    size,
-                    size
+
+            // Огненный шар
+            if (exp.type === 'fireball') {
+                exp.life -= exp.speed;
+                exp.scale += (exp.maxScale - exp.scale) * 0.045;
+
+                if (exp.life <= 0) {
+                    game.explosions.splice(i, 1);
+                    continue;
+                }
+
+                const size = 200 * exp.scale;
+                const alpha = Math.min(1, exp.life * 1.5);
+
+                const grad = ctx.createRadialGradient(
+                    exp.x,
+                    exp.y,
+                    0,
+                    exp.x,
+                    exp.y,
+                    size / 2
                 );
+
+                grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+                grad.addColorStop(0.2, `rgba(255, 200, 50, ${alpha * 0.9})`);
+                grad.addColorStop(0.5, `rgba(255, 100, 0, ${alpha * 0.8})`);
+                grad.addColorStop(0.8, `rgba(200, 50, 0, ${alpha * 0.5})`);
+                grad.addColorStop(1, `rgba(100, 0, 0, 0)`);
+
+                ctx.shadowColor = '#ff6600';
+                ctx.shadowBlur = 60 * exp.scale;
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(exp.x, exp.y, size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            // Искры
+            if (exp.type === 'spark') {
+                exp.life -= exp.decay;
+                exp.x += exp.vx || 0;
+                exp.y += exp.vy || 0;
+                exp.vy = (exp.vy || 0) + 0.08;
+
+                if (exp.life <= 0) {
+                    game.explosions.splice(i, 1);
+                    continue;
+                }
+
+                const size = exp.size * exp.life;
+
+                ctx.globalAlpha = exp.life * 0.9;
+                ctx.shadowColor = exp.color;
+                ctx.shadowBlur = 20;
+                ctx.fillStyle = exp.color;
+
+                ctx.beginPath();
+                ctx.arc(exp.x, exp.y, size * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = 1;
+            }
+
+            // Ударная волна
+            if (exp.type === 'ring') {
+                exp.life -= exp.speed;
+                exp.radius += (exp.maxRadius - exp.radius) * 0.06;
+
+                if (exp.life <= 0) {
+                    game.explosions.splice(i, 1);
+                    continue;
+                }
+
+                ctx.globalAlpha = exp.life * 0.6;
+                ctx.strokeStyle = '#ff8800';
+                ctx.lineWidth = 4 * exp.life;
+                ctx.shadowColor = '#ff4400';
+                ctx.shadowBlur = 30;
+
+                ctx.beginPath();
+                ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.shadowBlur = 0;
                 ctx.globalAlpha = 1;
             }
         }
 
-        // --- ПРИЦЕЛ ---
+        // Прицел
         ctx.strokeStyle = 'rgba(0, 200, 255, 0.2)';
         ctx.lineWidth = 2;
         ctx.setLineDash([8, 8]);
+
         ctx.beginPath();
         ctx.arc(W / 2, H / 2, 45, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.setLineDash([]);
 
-        requestAnimationFrame(draw);
+        ctx.setLineDash([]);
     }
 
     // ============================================================
-    //  12. ОБНОВЛЕНИЕ
+    //  15. ОБНОВЛЕНИЕ ИГРЫ
     // ============================================================
     function update() {
         if (game.isGameOver || game.isAnswered) return;
+
         for (let enemy of game.enemies) {
             if (!enemy.alive) continue;
+
             enemy.y += enemy.speed * 0.8;
             enemy.x += Math.sin(enemy.wobble) * 0.3;
             enemy.wobble += enemy.wobbleSpeed;
+
             if (enemy.y > H + 100) {
                 enemy.alive = false;
+
                 if (!game.isAnswered) {
                     game.lives--;
                     livesText.textContent = game.lives;
-                    if (game.lives <= 0) setTimeout(() => endGame(false), 300);
+
+                    if (game.lives <= 0) {
+                        setTimeout(() => {
+                            endGame(false);
+                        }, 300);
+                    }
                 }
             }
         }
+
         const allGone = game.enemies.every(e => !e.alive);
+
         if (allGone && !game.isAnswered && !game.isGameOver) {
-            if (!game.isAnswered) { game.round++; startRound(); }
+            game.round++;
+            startRound();
         }
     }
 
     // ============================================================
-    //  13. ИГРОВОЙ ЦИКЛ
+    //  16. ИГРОВОЙ ЦИКЛ
     // ============================================================
     function gameLoop() {
         update();
@@ -577,14 +1026,16 @@
     }
 
     // ============================================================
-    //  14. ЗАПУСК
+    //  17. ЗАПУСК НОВОЙ ИГРЫ
     // ============================================================
     function startGame() {
         game.words = [...WORDS];
+
         for (let i = game.words.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [game.words[i], game.words[j]] = [game.words[j], game.words[i]];
         }
+
         game.score = 0;
         game.lives = 5;
         game.round = 0;
@@ -593,35 +1044,49 @@
         game.explosions = [];
         game.laser = null;
         game.isAnswered = false;
+
         scoreText.textContent = '0';
         livesText.textContent = '5';
+
+        canvas.style.cursor = 'crosshair';
+
         gameOverlay.classList.remove('show');
+
         startRound();
     }
 
     // ============================================================
-    //  15. СОБЫТИЯ
+    //  18. СОБЫТИЯ
     // ============================================================
+    canvas.addEventListener('mousemove', handleMouseMove);
+    canvas.addEventListener('mouseleave', handleMouseLeave);
+
     canvas.addEventListener('click', handleClick);
     canvas.addEventListener('touchstart', handleClick, { passive: false });
+
     restartBtn.addEventListener('click', startGame);
-    restartBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startGame(); });
+    restartBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        startGame();
+    });
+
     window.addEventListener('resize', resize);
 
     // ============================================================
-    //  16. СТАРТ
+    //  19. СТАРТ
     // ============================================================
     async function init() {
         await loadAllAssets();
-        console.log('✅ Все картинки загружены, запускаем игру!');
+
+        console.log('✅ Все картинки загружены или заменены графическими заглушками.');
+        console.log('🚀 Plural Strike — версия с взрывом при наведении на правильный ответ.');
+
         startGame();
         gameLoop();
     }
 
     init();
-
-    console.log('🚀 Plural Strike v8 — ПРОСТАЯ АНИМАЦИЯ ВЗРЫВА!');
-    console.log('📌 Кликни по кораблю — картинка взрыва увеличится и исчезнет!');
 </script>
+
 </body>
 </html>
