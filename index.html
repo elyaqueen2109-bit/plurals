@@ -255,7 +255,7 @@
 
 <script>
     // ============================================================
-    //  0. SOUND SYSTEM — звуки в той же папке, что и HTML
+    //  0. SOUND SYSTEM
     // ============================================================
     const SOUND_FILES = {
         laser: 'laser.mp3',
@@ -269,20 +269,36 @@
     let alarmAudio = null;
     let ambientAudio = null;
     let soundInitialized = false;
+    let isAmbientStarted = false;
 
-    function initAudio() {
-        if (soundInitialized) return;
-        soundInitialized = true;
+    // ПРЕДЗАГРУЗКА звуков (без воспроизведения)
+    function preloadSounds() {
         for (const [name, url] of Object.entries(SOUND_FILES)) {
             const audio = new Audio();
             audio.src = url;
             audio.preload = 'auto';
             audio.load();
             audioCache[name] = audio;
-            console.log(`🎵 Loading: ${name} → ${url}`);
+            console.log(`🎵 Preloading: ${name} → ${url}`);
         }
-        // Автоматически запускаем фоновый звук после загрузки
-        setTimeout(() => startAmbient(), 100);
+    }
+
+    // ИНИЦИАЛИЗАЦИЯ — вызывается при первом взаимодействии
+    function initAudio() {
+        if (soundInitialized) return;
+        soundInitialized = true;
+        console.log('🔊 Sound system initialized!');
+        
+        // Убедимся, что все звуки загружены
+        for (const [name, audio] of Object.entries(audioCache)) {
+            if (!audio.src) {
+                audio.src = SOUND_FILES[name];
+                audio.load();
+            }
+        }
+        
+        // Запускаем фоновый звук
+        startAmbient();
     }
 
     function playSound(name, volume = 0.3, loop = false) {
@@ -320,12 +336,18 @@
     }
 
     // ============================================================
-    //  10. AMBIENT SOUND — фоновый гул космоса
+    //  AMBIENT SOUND
     // ============================================================
     function startAmbient() {
         if (ambientAudio) return;
+        if (!soundInitialized) {
+            // Если звук ещё не инициализирован — откладываем
+            setTimeout(startAmbient, 100);
+            return;
+        }
         ambientAudio = playSound('ambient', 0.08, true);
         if (ambientAudio) {
+            isAmbientStarted = true;
             console.log('🌌 Ambient space sound started');
         } else {
             console.warn('⚠️ Ambient sound not available');
@@ -336,6 +358,7 @@
         if (ambientAudio) {
             stopSound(ambientAudio);
             ambientAudio = null;
+            isAmbientStarted = false;
             console.log('🌌 Ambient stopped');
         }
     }
@@ -554,6 +577,7 @@
     // ============================================================
     function fireLaser(fromX, fromY, toX, toY) {
         game.laser = { x1: fromX, y1: fromY, x2: toX, y2: toY, progress: 0, active: true };
+        // Звук лазера — теперь всегда работает после инициализации
         playSound('laser', 0.25);
     }
 
@@ -591,6 +615,7 @@
             life: 1.0,
             speed: isShip ? 0.015 : 0.02
         });
+        // Звук взрыва
         playSound('explosion', isShip ? 0.5 : 0.35);
     }
 
@@ -603,6 +628,7 @@
         game.shakeIntensity = 20;
         game.hitFlash = 0.3;
         
+        // Звук столкновения
         playSound('impact', 0.4);
         updateAlarm();
 
@@ -765,12 +791,15 @@
     }
 
     // ============================================================
-    //  14. CLICK / TAP
+    //  14. CLICK / TAP — ИНИЦИАЛИЗАЦИЯ ЗВУКА
     // ============================================================
     function handleClick(e) {
         if (game.isGameOver || game.isAnswered) return;
         if (e.touches) e.preventDefault();
+        
+        // ИНИЦИАЛИЗАЦИЯ звуков при первом клике
         initAudio();
+        
         const point = getCanvasPoint(e);
         const hitEnemy = getEnemyAtPoint(point.x, point.y);
         if (!hitEnemy) return;
@@ -778,7 +807,7 @@
     }
 
     // ============================================================
-    //  15. HOVER — instant correct answer
+    //  15. HOVER — ИНИЦИАЛИЗАЦИЯ ЗВУКА
     // ============================================================
     function handleMouseMove(e) {
         if (game.isGameOver || game.isAnswered) return;
@@ -790,6 +819,7 @@
         }
         if (hitEnemy.isCorrect) {
             canvas.style.cursor = 'pointer';
+            // ИНИЦИАЛИЗАЦИЯ звуков при первом наведении
             initAudio();
             answerEnemy(hitEnemy);
         } else {
@@ -1320,8 +1350,6 @@
         gameOverlay.classList.remove('show');
         dangerOverlay.classList.remove('active');
         stopAlarm();
-        // Запускаем фоновый звук при старте игры
-        setTimeout(() => startAmbient(), 200);
         startRound();
     }
 
@@ -1334,10 +1362,13 @@
     canvas.addEventListener('touchstart', handleClick, { passive: false });
     restartBtn.addEventListener('click', () => {
         startGame();
+        // При рестарте также инициализируем звук
+        initAudio();
     });
     restartBtn.addEventListener('touchstart', (e) => {
         e.preventDefault();
         startGame();
+        initAudio();
     });
     window.addEventListener('resize', resize);
 
@@ -1346,6 +1377,8 @@
     // ============================================================
     async function init() {
         await loadAllAssets();
+        // ПРЕДЗАГРУЖАЕМ звуки (без воспроизведения)
+        preloadSounds();
         console.log('✅ Assets ready.');
         console.log('🚀 Plural Strike — FULL SOUND SYSTEM ACTIVE!');
         console.log('📁 Звуки должны лежать в той же папке, что и HTML:');
@@ -1353,7 +1386,9 @@
         console.log('   - impact.mp3');
         console.log('   - explosion.mp3');
         console.log('   - alarm.mp3');
-        console.log('   - ambient.mp3  ← ФОНОВЫЙ ЗВУК КОСМОСА');
+        console.log('   - ambient.mp3');
+        console.log('');
+        console.log('🎵 Звуки активируются при первом клике или наведении на врага!');
         startGame();
         gameLoop();
     }
