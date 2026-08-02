@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Plural Strike | Космический тренажёр</title>
+    <title>Plural Strike | Space Training</title>
     <style>
         * { 
             margin: 0; 
@@ -58,9 +58,8 @@
             position: absolute; 
             top: 20px; 
             left: 20px; 
-            right: 20px; 
             display: flex; 
-            justify-content: space-between; 
+            gap: 16px;
             color: white; 
             font-size: clamp(16px, 2.5vw, 28px); 
             font-weight: bold; 
@@ -79,6 +78,23 @@
 
         #scorePanel .highlight { 
             color: #ffd966; 
+        }
+
+        #roundDisplay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: clamp(16px, 2.5vw, 28px);
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(0, 200, 255, 0.5);
+            pointer-events: none;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 20px;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
         }
 
         #wordDisplay { 
@@ -101,19 +117,29 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
-        #livesDisplay { 
-            position: absolute; 
-            top: 20px; 
-            right: 20px; 
-            font-size: clamp(20px, 3vw, 36px); 
-            color: #ff4757; 
-            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5); 
-            pointer-events: none; 
-            z-index: 10; 
-            background: rgba(0, 0, 0, 0.5); 
-            padding: 8px 20px; 
-            border-radius: 30px; 
-            backdrop-filter: blur(4px); 
+        #dangerOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            border: 8px solid transparent;
+            transition: border-color 0.1s;
+            border-radius: 20px;
+            box-sizing: border-box;
+        }
+
+        #dangerOverlay.active {
+            border-color: rgba(255, 50, 50, 0.6);
+            box-shadow: inset 0 0 80px rgba(255, 0, 0, 0.15);
+            animation: dangerPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes dangerPulse {
+            0%, 100% { border-color: rgba(255, 50, 50, 0.4); box-shadow: inset 0 0 60px rgba(255, 0, 0, 0.1); }
+            50% { border-color: rgba(255, 50, 50, 0.9); box-shadow: inset 0 0 100px rgba(255, 0, 0, 0.25); }
         }
 
         #gameOverlay { 
@@ -125,7 +151,7 @@
             display: none; 
             justify-content: center; 
             align-items: center; 
-            background: rgba(0, 0, 0, 0.8); 
+            background: rgba(0, 0, 0, 0.85); 
             z-index: 100; 
             backdrop-filter: blur(10px); 
             flex-direction: column; 
@@ -184,23 +210,20 @@
                 bottom: 3%; 
                 font-size: clamp(20px, 6vw, 32px); 
             }
-
             #scorePanel { 
                 top: 10px; 
                 left: 10px; 
-                right: 10px; 
                 font-size: clamp(12px, 3vw, 18px); 
+                gap: 8px;
             }
-
             #scorePanel span { 
                 padding: 4px 12px; 
             }
-
-            #livesDisplay { 
-                top: 10px; 
-                right: 10px; 
-                font-size: clamp(14px, 3vw, 22px); 
-                padding: 4px 12px; 
+            #roundDisplay {
+                top: 10px;
+                right: 10px;
+                font-size: clamp(12px, 3vw, 18px);
+                padding: 4px 12px;
             }
         }
     </style>
@@ -209,30 +232,116 @@
 
 <div id="gameWrapper">
     <canvas id="gameCanvas"></canvas>
+    <div id="dangerOverlay"></div>
 
     <div id="ui">
         <div id="scorePanel">
-            <span>🎯 Очки: <span id="scoreText" class="highlight">0</span></span>
-            <span>📦 <span id="roundText" class="highlight">1</span>/28</span>
+            <span>🎯 <span id="scoreText" class="highlight">0</span></span>
         </div>
 
-        <div id="livesDisplay">❤️ <span id="livesText">5</span></div>
+        <div id="roundDisplay">📦 <span id="roundText" class="highlight">1</span>/28</div>
 
         <div id="wordDisplay">CAT</div>
     </div>
 
     <div id="gameOverlay">
-        <h1>🏆 Игра окончена!</h1>
-        <p>Твой результат:</p>
+        <h1 id="endTitle">💥 Ship Destroyed</h1>
+        <p>Your result:</p>
         <div class="final-score" id="finalScore">0</div>
-        <p style="font-size: clamp(14px, 1.5vw, 22px); color: #8ab0c8;">из 28 слов</p>
-        <button id="restartBtn">🔄 Играть снова</button>
+        <p style="font-size: clamp(14px, 1.5vw, 22px); color: #8ab0c8;">out of 28 words</p>
+        <button id="restartBtn">🔄 Play Again</button>
     </div>
 </div>
 
 <script>
     // ============================================================
-    //  1. НАСТРОЙКА КАРТИНОК
+    //  0. SOUND SYSTEM — звуки в той же папке, что и HTML
+    // ============================================================
+    const SOUND_FILES = {
+        laser: 'laser.mp3',
+        impact: 'impact.mp3',
+        explosion: 'explosion.mp3',
+        alarm: 'alarm.mp3',
+        ambient: 'ambient.mp3'
+    };
+
+    const audioCache = {};
+    let alarmAudio = null;
+    let ambientAudio = null;
+    let soundInitialized = false;
+
+    function initAudio() {
+        if (soundInitialized) return;
+        soundInitialized = true;
+        for (const [name, url] of Object.entries(SOUND_FILES)) {
+            const audio = new Audio();
+            audio.src = url;
+            audio.preload = 'auto';
+            audio.load();
+            audioCache[name] = audio;
+            console.log(`🎵 Loading: ${name} → ${url}`);
+        }
+        // Автоматически запускаем фоновый звук после загрузки
+        setTimeout(() => startAmbient(), 100);
+    }
+
+    function playSound(name, volume = 0.3, loop = false) {
+        try {
+            if (!audioCache[name]) {
+                console.warn(`⚠️ Sound not loaded: ${name}`);
+                return null;
+            }
+            const sound = audioCache[name];
+            if (loop) {
+                sound.loop = true;
+                sound.volume = volume;
+                sound.currentTime = 0;
+                sound.play().catch(() => {});
+                return sound;
+            } else {
+                const clone = sound.cloneNode();
+                clone.volume = volume;
+                clone.play().catch(() => {});
+                return clone;
+            }
+        } catch (e) {
+            console.warn('Play error:', e);
+        }
+        return null;
+    }
+
+    function stopSound(sound) {
+        try {
+            if (sound) {
+                sound.pause();
+                sound.currentTime = 0;
+            }
+        } catch (e) {}
+    }
+
+    // ============================================================
+    //  10. AMBIENT SOUND — фоновый гул космоса
+    // ============================================================
+    function startAmbient() {
+        if (ambientAudio) return;
+        ambientAudio = playSound('ambient', 0.08, true);
+        if (ambientAudio) {
+            console.log('🌌 Ambient space sound started');
+        } else {
+            console.warn('⚠️ Ambient sound not available');
+        }
+    }
+
+    function stopAmbient() {
+        if (ambientAudio) {
+            stopSound(ambientAudio);
+            ambientAudio = null;
+            console.log('🌌 Ambient stopped');
+        }
+    }
+
+    // ============================================================
+    //  1. ASSETS
     // ============================================================
     const ASSETS = {
         bg: 'bg.jpg',
@@ -243,7 +352,7 @@
     };
 
     // ============================================================
-    //  2. БАЗА СЛОВ — 28 слов
+    //  2. WORD BANK — 28 words
     // ============================================================
     const WORDS = [
         { singular: 'cat', plural: 'cats' },
@@ -277,7 +386,7 @@
     ];
 
     // ============================================================
-    //  3. КАНВАС И ПЕРЕМЕННЫЕ
+    //  3. CANVAS SETUP
     // ============================================================
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -300,45 +409,44 @@
 
     let game = {
         score: 0,
-        lives: 5,
+        health: 5,
+        maxHealth: 5,
         round: 0,
         words: [],
         currentWord: null,
         enemies: [],
-        player: { x: 0, y: 0 },
         laser: null,
         explosions: [],
         isAnswered: false,
         isGameOver: false,
         state: 'playing',
-        time: 0
+        time: 0,
+        shipExploded: false,
+        shakeX: 0,
+        shakeY: 0,
+        shakeIntensity: 0,
+        hitFlash: 0,
+        damageLevel: 0,
+        alarmActive: false
     };
 
     const scoreText = document.getElementById('scoreText');
     const roundText = document.getElementById('roundText');
-    const livesText = document.getElementById('livesText');
     const wordDisplay = document.getElementById('wordDisplay');
     const gameOverlay = document.getElementById('gameOverlay');
     const finalScore = document.getElementById('finalScore');
     const restartBtn = document.getElementById('restartBtn');
+    const endTitle = document.getElementById('endTitle');
+    const dangerOverlay = document.getElementById('dangerOverlay');
 
     // ============================================================
-    //  4. ЗАГРУЗКА КАРТИНОК
+    //  4. LOAD IMAGES
     // ============================================================
     function loadImage(src) {
         return new Promise((resolve) => {
             const img = new Image();
-
-            img.onload = () => {
-                console.log('✅ Загружена:', src);
-                resolve(img);
-            };
-
-            img.onerror = () => {
-                console.warn('⚠️ НЕ загрузилась:', src);
-                resolve(null);
-            };
-
+            img.onload = () => { console.log('✅ Loaded:', src); resolve(img); };
+            img.onerror = () => { console.warn('⚠️ Failed:', src); resolve(null); };
             img.src = src + '?v=' + Date.now();
         });
     }
@@ -351,43 +459,25 @@
             ASSETS.laser,
             ASSETS.explosion
         ];
-
         const loaded = await Promise.all(paths.map(p => loadImage(p)));
-
         images.bg = loaded[0];
         images.player = loaded[1];
         images.enemies = loaded.slice(2, 6);
         images.laser = loaded[6];
         images.explosion = loaded[7];
-
-        console.log('💥 Картинка взрыва:', images.explosion ? 'ЗАГРУЖЕНА' : 'НЕТ, БУДЕТ ГРАФИЧЕСКИЙ ВЗРЫВ');
-        console.log('🔫 Картинка лазера:', images.laser ? 'ЗАГРУЖЕНА' : 'НЕТ, БУДЕТ ГРАФИЧЕСКИЙ ЛАЗЕР');
     }
 
     // ============================================================
-    //  5. ГЕНЕРАЦИЯ НЕПРАВИЛЬНЫХ ВАРИАНТОВ
+    //  5. WRONG ANSWERS GENERATOR
     // ============================================================
     function generateWrongPlurals(correct, singular) {
         const wrongs = new Set();
         const candidates = [];
-
-        candidates.push(singular + 's');
-        candidates.push(singular + 'es');
-
-        if (singular.endsWith('y')) {
-            candidates.push(singular.slice(0, -1) + 'ies');
-        }
-
-        if (singular.endsWith('f')) {
-            candidates.push(singular.slice(0, -1) + 'ves');
-        }
-
-        if (singular.endsWith('fe')) {
-            candidates.push(singular.slice(0, -2) + 'ves');
-        }
-
-        candidates.push(singular + 'x');
-        candidates.push(singular.slice(0, -1) + 's');
+        candidates.push(singular + 's', singular + 'es');
+        if (singular.endsWith('y')) candidates.push(singular.slice(0, -1) + 'ies');
+        if (singular.endsWith('f')) candidates.push(singular.slice(0, -1) + 'ves');
+        if (singular.endsWith('fe')) candidates.push(singular.slice(0, -2) + 'ves');
+        candidates.push(singular + 'x', singular.slice(0, -1) + 's');
 
         const exceptions = {
             'child': ['childs', 'childrens', 'childes'],
@@ -401,61 +491,43 @@
             'fish': ['fishes', 'fishs', 'fishess'],
             'deer': ['deers', 'deeres', 'deeries']
         };
-
         if (exceptions[singular]) {
-            for (let w of exceptions[singular]) {
-                candidates.push(w);
-            }
+            for (let w of exceptions[singular]) candidates.push(w);
         }
-
         for (let w of candidates) {
-            if (w !== correct && w.length > 1) {
-                wrongs.add(w);
-            }
-
-            if (wrongs.size >= 3) {
-                break;
-            }
+            if (w !== correct && w.length > 1) wrongs.add(w);
+            if (wrongs.size >= 3) break;
         }
-
         const filler = ['abcs', 'xyzs', 'qwerty', 'plurals', 'wordss', 'testes'];
         let idx = 0;
-
         while (wrongs.size < 3) {
             wrongs.add(filler[idx % filler.length] + (idx + 1));
             idx++;
         }
-
         return Array.from(wrongs).slice(0, 3);
     }
 
     // ============================================================
-    //  6. СОЗДАНИЕ ВРАГОВ
+    //  6. CREATE ENEMIES
     // ============================================================
     function createEnemies(wordObj) {
         const correct = wordObj.plural;
         const singular = wordObj.singular;
         const wrongs = generateWrongPlurals(correct, singular);
-
         let options = [correct, ...wrongs];
-
         for (let i = options.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [options[i], options[j]] = [options[j], options[i]];
         }
-
         const enemies = [];
         const count = 4;
         const spacing = W / (count + 1);
-
         for (let i = 0; i < count; i++) {
             const x = spacing * (i + 1) + (Math.random() - 0.5) * 60;
             const y = -80 - Math.random() * 100;
             const type = Math.floor(Math.random() * 4);
-
             enemies.push({
-                x,
-                y,
+                x, y,
                 targetX: x + (Math.random() - 0.5) * 40,
                 type,
                 speed: 0.8 + Math.random() * 0.6,
@@ -467,102 +539,142 @@
                 wobbleSpeed: 0.02 + Math.random() * 0.02,
                 alive: true,
                 hit: false,
-                glowPhase: Math.random() * Math.PI * 2
+                glowPhase: Math.random() * Math.PI * 2,
+                crashing: false,
+                crashProgress: 0,
+                crashX: 0,
+                crashY: 0
             });
         }
-
         return enemies;
     }
 
     // ============================================================
-    //  7. ЛАЗЕР И ВЗРЫВЫ
+    //  7. LASER & EXPLOSIONS
     // ============================================================
     function fireLaser(fromX, fromY, toX, toY) {
-        game.laser = {
-            x1: fromX,
-            y1: fromY,
-            x2: toX,
-            y2: toY,
-            progress: 0,
-            active: true
-        };
+        game.laser = { x1: fromX, y1: fromY, x2: toX, y2: toY, progress: 0, active: true };
+        playSound('laser', 0.25);
     }
 
-    function createExplosion(x, y) {
-        console.log('💥 ВЗРЫВ в точке:', x, y);
-
-        // Огненный шар
+    function createExplosion(x, y, isShip = false) {
+        const count = isShip ? 80 : 36;
+        const maxScale = isShip ? 4.0 : 2.5;
+        const speed = isShip ? 0.008 : 0.012;
         game.explosions.push({
             type: 'fireball',
-            x,
-            y,
+            x, y,
             scale: 0.1,
-            maxScale: 2.5,
+            maxScale: maxScale,
             life: 1.0,
-            speed: 0.012
+            speed: speed
         });
-
-        // Искры
-        for (let i = 0; i < 36; i++) {
+        for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 2 + Math.random() * 8;
-
+            const spd = (isShip ? 4 : 2) + Math.random() * (isShip ? 14 : 8);
             game.explosions.push({
                 type: 'spark',
-                x,
-                y,
-                vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed - 2,
-                size: 4 + Math.random() * 16,
+                x, y,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd - 2,
+                size: (isShip ? 6 : 4) + Math.random() * (isShip ? 24 : 16),
                 life: 1.0,
-                decay: 0.008 + Math.random() * 0.015,
-                color: ['#ff6b00', '#ffaa00', '#ff4400', '#ffdd00', '#ff2200', '#ffffff'][Math.floor(Math.random() * 6)]
+                decay: 0.005 + Math.random() * 0.015,
+                color: ['#ffaa44', '#ffcc66', '#ff8833', '#ffdd77', '#ffaa55', '#ffffff'][Math.floor(Math.random() * 6)]
             });
         }
-
-        // Ударная волна
         game.explosions.push({
             type: 'ring',
-            x,
-            y,
+            x, y,
             radius: 10,
-            maxRadius: 160,
+            maxRadius: isShip ? 300 : 160,
             life: 1.0,
-            speed: 0.02
+            speed: isShip ? 0.015 : 0.02
         });
+        playSound('explosion', isShip ? 0.5 : 0.35);
     }
 
     // ============================================================
-    //  8. ИНИЦИАЛИЗАЦИЯ РАУНДА
+    //  8. DAMAGE EFFECTS
+    // ============================================================
+    function applyDamage() {
+        game.health--;
+        game.damageLevel = Math.max(0, Math.floor((1 - game.health / game.maxHealth) * 4));
+        game.shakeIntensity = 20;
+        game.hitFlash = 0.3;
+        
+        playSound('impact', 0.4);
+        updateAlarm();
+
+        if (game.health <= 0) {
+            game.shipExploded = true;
+            const shipX = W / 2;
+            const shipY = H - 420 - 10 + 210;
+            createExplosion(shipX, shipY, true);
+            stopAlarm();
+            setTimeout(() => {
+                endGame(false);
+            }, 1200);
+        }
+    }
+
+    // ============================================================
+    //  9. ALARM SYSTEM
+    // ============================================================
+    function updateAlarm() {
+        const healthPercent = game.health / game.maxHealth;
+        const shouldAlarm = healthPercent <= 0.2 && game.health > 0 && !game.isGameOver;
+        
+        if (shouldAlarm && !game.alarmActive) {
+            startAlarm();
+        } else if (!shouldAlarm && game.alarmActive) {
+            stopAlarm();
+        }
+    }
+
+    function startAlarm() {
+        if (game.alarmActive) return;
+        game.alarmActive = true;
+        dangerOverlay.classList.add('active');
+        alarmAudio = playSound('alarm', 0.25, true);
+        console.log('🚨 ALARM ACTIVATED!');
+    }
+
+    function stopAlarm() {
+        game.alarmActive = false;
+        dangerOverlay.classList.remove('active');
+        if (alarmAudio) {
+            stopSound(alarmAudio);
+            alarmAudio = null;
+        }
+        console.log('🔕 Alarm stopped');
+    }
+
+    // ============================================================
+    //  11. ROUND MANAGEMENT
     // ============================================================
     function startRound() {
         if (game.round >= game.words.length) {
             endGame(true);
             return;
         }
-
         const wordObj = game.words[game.round];
-
         game.currentWord = wordObj;
         game.enemies = createEnemies(wordObj);
         game.isAnswered = false;
         game.laser = null;
-
         canvas.style.cursor = 'crosshair';
-
         wordDisplay.textContent = wordObj.singular.toUpperCase();
         roundText.textContent = game.round + 1;
+        updateAlarm();
     }
 
     // ============================================================
-    //  9. ОПРЕДЕЛЕНИЕ ОБЪЕКТА ПОД КУРСОРОМ
+    //  12. POINT DETECTION
     // ============================================================
     function getCanvasPoint(e) {
         const rect = canvas.getBoundingClientRect();
-
-        let clientX;
-        let clientY;
-
+        let clientX, clientY;
         if (e.touches && e.touches.length > 0) {
             clientX = e.touches[0].clientX;
             clientY = e.touches[0].clientY;
@@ -570,10 +682,8 @@
             clientX = e.clientX;
             clientY = e.clientY;
         }
-
         const scaleX = canvas.width / rect.width;
         const scaleY = canvas.height / rect.height;
-
         return {
             x: (clientX - rect.left) * scaleX,
             y: (clientY - rect.top) * scaleY
@@ -582,108 +692,105 @@
 
     function getEnemyAtPoint(x, y) {
         for (let enemy of game.enemies) {
-            if (!enemy.alive) continue;
-
+            if (!enemy.alive || enemy.crashing) continue;
             const dx = x - enemy.x;
             const dy = y - enemy.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
             const hitRadius = 80 * enemy.scale;
-
-            if (dist < hitRadius) {
-                return enemy;
-            }
+            if (dist < hitRadius) return enemy;
         }
-
         return null;
     }
 
     // ============================================================
-    //  10. ОБРАБОТКА ОТВЕТА
+    //  13. ANSWER HANDLER
     // ============================================================
     function answerEnemy(hitEnemy) {
         if (!hitEnemy || game.isGameOver || game.isAnswered) return;
-
         game.isAnswered = true;
-
         fireLaser(W / 2, H * 0.85, hitEnemy.x, hitEnemy.y);
 
         if (hitEnemy.isCorrect) {
             hitEnemy.alive = false;
-
             game.score++;
             scoreText.textContent = game.score;
-
             createExplosion(hitEnemy.x, hitEnemy.y);
-
             setTimeout(() => {
-                game.round++;
-                startRound();
-            }, 900);
-
-        } else {
-            hitEnemy.alive = false;
-
-            game.lives--;
-            livesText.textContent = game.lives;
-
-            createExplosion(hitEnemy.x, hitEnemy.y);
-
-            for (let e of game.enemies) {
-                if (e.isCorrect) {
-                    e.hit = true;
-                }
-            }
-
-            if (game.lives <= 0) {
-                setTimeout(() => {
-                    endGame(false);
-                }, 900);
-            } else {
-                setTimeout(() => {
+                if (!game.isGameOver) {
                     game.round++;
                     startRound();
-                }, 1100);
-            }
+                }
+            }, 900);
+        } else {
+            hitEnemy.crashing = true;
+            hitEnemy.crashProgress = 0;
+            hitEnemy.crashX = hitEnemy.x;
+            hitEnemy.crashY = hitEnemy.y;
+            hitEnemy.alive = false;
+            
+            const targetX = W / 2;
+            const targetY = H - 420 - 10 + 210;
+            
+            const crashInterval = setInterval(() => {
+                if (game.isGameOver) {
+                    clearInterval(crashInterval);
+                    return;
+                }
+                hitEnemy.crashProgress += 0.04;
+                if (hitEnemy.crashProgress >= 1) {
+                    clearInterval(crashInterval);
+                    applyDamage();
+                    createExplosion(targetX, targetY, false);
+                    for (let e of game.enemies) {
+                        if (e.isCorrect) e.hit = true;
+                    }
+                    game.hitFlash = 0.5;
+                    game.shakeIntensity = 25;
+                    
+                    setTimeout(() => {
+                        if (!game.isGameOver && game.health > 0) {
+                            game.round++;
+                            startRound();
+                        }
+                    }, 800);
+                } else {
+                    const t = hitEnemy.crashProgress;
+                    const ease = t * t * (3 - 2 * t);
+                    hitEnemy.x = hitEnemy.crashX + (targetX - hitEnemy.crashX) * ease;
+                    hitEnemy.y = hitEnemy.crashY + (targetY - hitEnemy.crashY) * ease - 50 * t;
+                    hitEnemy.scale = 1.0 - 0.4 * t;
+                }
+            }, 16);
         }
     }
 
     // ============================================================
-    //  11. КЛИК / ТАП
+    //  14. CLICK / TAP
     // ============================================================
     function handleClick(e) {
         if (game.isGameOver || game.isAnswered) return;
-
-        if (e.touches) {
-            e.preventDefault();
-        }
-
+        if (e.touches) e.preventDefault();
+        initAudio();
         const point = getCanvasPoint(e);
         const hitEnemy = getEnemyAtPoint(point.x, point.y);
-
         if (!hitEnemy) return;
-
         answerEnemy(hitEnemy);
     }
 
     // ============================================================
-    //  12. НАВЕДЕНИЕ МЫШИ НА ПРАВИЛЬНЫЙ ОТВЕТ
+    //  15. HOVER — instant correct answer
     // ============================================================
     function handleMouseMove(e) {
         if (game.isGameOver || game.isAnswered) return;
-
         const point = getCanvasPoint(e);
         const hitEnemy = getEnemyAtPoint(point.x, point.y);
-
         if (!hitEnemy) {
             canvas.style.cursor = 'crosshair';
             return;
         }
-
         if (hitEnemy.isCorrect) {
             canvas.style.cursor = 'pointer';
-
-            // Главное изменение:
-            // при наведении на правильный ответ сразу запускается лазер и взрыв.
+            initAudio();
             answerEnemy(hitEnemy);
         } else {
             canvas.style.cursor = 'not-allowed';
@@ -695,34 +802,47 @@
     }
 
     // ============================================================
-    //  13. ОКОНЧАНИЕ ИГРЫ
+    //  16. END GAME
     // ============================================================
     function endGame(win) {
         game.isGameOver = true;
         game.state = 'gameover';
-
         finalScore.textContent = game.score;
+        endTitle.textContent = win ? '🎉 Victory!' : '💥 Ship Destroyed';
         gameOverlay.classList.add('show');
-
-        document.querySelector('#gameOverlay h1').textContent = win ? '🎉 Победа!' : '💔 Игра окончена';
+        stopAlarm();
+        stopAmbient();
     }
 
     // ============================================================
-    //  14. РИСОВАНИЕ
+    //  17. DRAWING
     // ============================================================
     function draw() {
         game.time += 0.02;
 
-        ctx.clearRect(0, 0, W, H);
+        if (game.shakeIntensity > 0) {
+            game.shakeX = (Math.random() - 0.5) * game.shakeIntensity * 2;
+            game.shakeY = (Math.random() - 0.5) * game.shakeIntensity * 2;
+            game.shakeIntensity *= 0.92;
+            if (game.shakeIntensity < 0.5) game.shakeIntensity = 0;
+        } else {
+            game.shakeX = 0;
+            game.shakeY = 0;
+        }
 
-        // Фон
+        if (game.hitFlash > 0) {
+            game.hitFlash *= 0.95;
+        }
+
+        ctx.save();
+        ctx.translate(game.shakeX, game.shakeY);
+
+        // Background
         if (images.bg) {
             ctx.drawImage(images.bg, 0, 0, W, H);
         } else {
             ctx.fillStyle = '#0a0f1a';
             ctx.fillRect(0, 0, W, H);
-
-            // Звёзды-заглушки
             ctx.fillStyle = 'rgba(255,255,255,0.7)';
             for (let i = 0; i < 80; i++) {
                 const sx = (i * 97) % W;
@@ -733,22 +853,39 @@
             }
         }
 
-        // Враги
+        if (game.hitFlash > 0.05) {
+            ctx.fillStyle = `rgba(255, 200, 100, ${game.hitFlash * 0.3})`;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        // Enemies
         for (let enemy of game.enemies) {
-            if (!enemy.alive) continue;
-
-            const s = enemy.scale;
-            const r = enemy.radius * s;
+            if (!enemy.alive && !enemy.crashing) continue;
+            
+            const s = enemy.scale || 1;
+            const r = 60 * s;
             const img = images.enemies[enemy.type % images.enemies.length];
-
-            if (img) {
+            
+            if (img && !enemy.crashing) {
                 ctx.drawImage(img, enemy.x - r, enemy.y - r, r * 2, r * 2);
-            } else {
+            } else if (enemy.crashing) {
+                const glow = 1 + Math.sin(game.time * 20) * 0.3;
+                ctx.shadowColor = '#ff8800';
+                ctx.shadowBlur = 40 * glow;
+                if (img) {
+                    ctx.drawImage(img, enemy.x - r, enemy.y - r, r * 2, r * 2);
+                } else {
+                    ctx.fillStyle = '#ff6644';
+                    ctx.beginPath();
+                    ctx.arc(enemy.x, enemy.y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.shadowBlur = 0;
+            } else if (!img) {
                 ctx.fillStyle = '#ff4444';
                 ctx.beginPath();
                 ctx.arc(enemy.x, enemy.y, r, 0, Math.PI * 2);
                 ctx.fill();
-
                 ctx.fillStyle = 'white';
                 ctx.font = '30px Arial';
                 ctx.textAlign = 'center';
@@ -756,95 +893,262 @@
                 ctx.fillText('👾', enemy.x, enemy.y);
             }
 
-            if (enemy.hit && enemy.isCorrect) {
-                ctx.strokeStyle = '#00ff88';
-                ctx.lineWidth = 5;
-                ctx.shadowColor = '#00ff88';
-                ctx.shadowBlur = 40;
-                ctx.beginPath();
-                ctx.arc(enemy.x, enemy.y, r + 10, 0, Math.PI * 2);
-                ctx.stroke();
+            if (!enemy.crashing && enemy.alive) {
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const fontSize = Math.max(16, r * 0.5);
+                ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+                const glow = 0.6 + 0.4 * Math.sin(game.time * 2 + enemy.glowPhase);
+                ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                ctx.shadowBlur = 8;
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#000000';
+                ctx.strokeText(enemy.word, enemy.x, enemy.y);
+                ctx.shadowColor = `rgba(200, 220, 255, ${glow * 0.6})`;
+                ctx.shadowBlur = 20 + glow * 20;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.8 + glow * 0.2})`;
+                ctx.fillText(enemy.word, enemy.x, enemy.y);
                 ctx.shadowBlur = 0;
             }
 
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-
-            const fontSize = Math.max(16, r * 0.5);
-            ctx.font = `bold ${fontSize}px Arial, sans-serif`;
-
-            const glow = 0.6 + 0.4 * Math.sin(game.time * 2 + enemy.glowPhase);
-
-            ctx.shadowColor = 'rgba(0,0,0,0.9)';
-            ctx.shadowBlur = 8;
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = '#000000';
-            ctx.strokeText(enemy.word, enemy.x, enemy.y);
-
-            ctx.shadowColor = `rgba(0, 200, 255, ${glow * 0.6})`;
-            ctx.shadowBlur = 20 + glow * 20;
-            ctx.fillStyle = `rgba(255, 255, 255, ${0.8 + glow * 0.2})`;
-            ctx.fillText(enemy.word, enemy.x, enemy.y);
-
-            ctx.shadowBlur = 0;
+            if (enemy.hit && enemy.isCorrect) {
+                ctx.strokeStyle = '#66ffaa';
+                ctx.lineWidth = 5;
+                ctx.shadowColor = '#66ffaa';
+                ctx.shadowBlur = 40;
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, r + 15, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#66ffaa';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText('✓ CORRECT', enemy.x, enemy.y - r - 20);
+            }
         }
 
-        // Корабль игрока
-        if (images.player) {
-            const pw = 140;
-            const ph = 160;
-            const px = W / 2 - pw / 2;
-            const py = H - ph - 10;
+        // ============================================================
+        //  SILVER NEON SHIELD
+        // ============================================================
+        const baseSize = 140;
+        const scaleFactor = 3.0;
+        const shipSize = baseSize * scaleFactor;
+        const cx = W / 2;
+        const cy = H - shipSize/2 - 10;
 
-            ctx.drawImage(images.player, px, py, pw, ph);
+        const healthPercent = game.health / game.maxHealth;
+        const shieldRadius = shipSize / 2 + 38;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        const pulse = 0.85 + 0.15 * Math.sin(game.time * 2.2);
+        const glowIntensity = 0.3 + 0.7 * healthPercent;
+
+        const grad = ctx.createRadialGradient(0, 0, shieldRadius * 0.3, 0, 0, shieldRadius * 2.0);
+        const alpha = 0.1 * glowIntensity * pulse;
+        grad.addColorStop(0, `rgba(200, 220, 255, ${alpha * 0.2})`);
+        grad.addColorStop(0.3, `rgba(180, 200, 255, ${alpha * 0.5})`);
+        grad.addColorStop(0.6, `rgba(160, 180, 255, ${alpha * 0.4})`);
+        grad.addColorStop(1, `rgba(100, 120, 180, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, shieldRadius * 2.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const segCount = 20;
+        const segAngle = (Math.PI * 2) / segCount;
+        const activeSegs = Math.ceil(healthPercent * segCount);
+
+        for (let i = 0; i < segCount; i++) {
+            const angle = -Math.PI / 2 + i * segAngle;
+            const isActive = i < activeSegs;
+            const segPulse = 0.6 + 0.4 * Math.sin(game.time * 2.8 + i * 0.7);
+
+            ctx.save();
+            ctx.rotate(angle);
+
+            if (isActive) {
+                const brightness = 60 + 35 * segPulse;
+                ctx.shadowColor = `rgba(200, 220, 255, ${0.5 + 0.4 * segPulse})`;
+                ctx.shadowBlur = 20 + 12 * segPulse;
+                ctx.strokeStyle = `rgba(220, 240, 255, ${0.5 + 0.4 * segPulse})`;
+                ctx.lineWidth = 3 + 1.5 * segPulse;
+            } else {
+                ctx.shadowColor = 'rgba(100, 120, 150, 0.2)';
+                ctx.shadowBlur = 5;
+                ctx.strokeStyle = `rgba(150, 170, 200, ${0.1 + 0.1 * Math.sin(game.time * 1.5 + i)})`;
+                ctx.lineWidth = 2;
+            }
+
+            ctx.beginPath();
+            ctx.arc(0, 0, shieldRadius, -segAngle/2 + 0.05, segAngle/2 - 0.05);
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.rotate(game.time * 0.25);
+        ctx.shadowColor = `rgba(200, 220, 255, ${0.15 * glowIntensity * pulse})`;
+        ctx.shadowBlur = 25;
+        ctx.beginPath();
+        ctx.arc(0, 0, shieldRadius - 5, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(200, 220, 255, ${0.1 * glowIntensity * pulse})`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+
+        for (let i = 0; i < 10; i++) {
+            const angle = game.time * 0.5 + i * Math.PI / 5;
+            const dist = shieldRadius + 2 + 5 * Math.sin(game.time * 1.6 + i * 1.3);
+            const px = Math.cos(angle) * dist;
+            const py = Math.sin(angle) * dist;
+            const size = 1.5 + Math.sin(game.time * 3 + i * 1.7) * 1.2;
+
+            if (i < activeSegs / 2) {
+                const bright = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(game.time * 2.5 + i));
+                ctx.shadowColor = `rgba(220, 240, 255, ${0.6 * bright})`;
+                ctx.shadowBlur = 15;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.4 + 0.5 * bright})`;
+                ctx.beginPath();
+                ctx.arc(px, py, size * bright, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        for (let i = 0; i < 3; i++) {
+            const sparklePhase = game.time * 1.5 + i * 2.1;
+            const angle = sparklePhase % (Math.PI * 2);
+            const dist = shieldRadius * (0.6 + 0.4 * Math.sin(sparklePhase * 0.7 + i));
+            const sx = Math.cos(angle + game.time * 0.3) * dist;
+            const sy = Math.sin(angle + game.time * 0.3) * dist;
+            const size = 2 + Math.sin(sparklePhase * 1.3) * 1.5;
+            
+            if (size > 0.5 && i < activeSegs / 2.5) {
+                ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+                ctx.shadowBlur = 25;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.2 + 0.3 * Math.sin(sparklePhase * 2)})`;
+                ctx.beginPath();
+                for (let j = 0; j < 8; j++) {
+                    const a = j / 8 * Math.PI * 2 + game.time * 0.5;
+                    const r2 = j % 2 === 0 ? size * 2 : size * 0.5;
+                    if (j === 0) ctx.moveTo(sx + Math.cos(a) * r2, sy + Math.sin(a) * r2);
+                    else ctx.lineTo(sx + Math.cos(a) * r2, sy + Math.sin(a) * r2);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        const isDanger = healthPercent <= 0.2;
+        ctx.shadowColor = `rgba(200, 220, 255, ${0.4 * glowIntensity})`;
+        ctx.shadowBlur = 25;
+        ctx.fillStyle = isDanger ? `rgba(255, 80, 80, ${0.6 + 0.4 * Math.sin(game.time * 4)})` : `rgba(220, 240, 255, ${0.4 + 0.4 * glowIntensity})`;
+        ctx.font = 'bold 18px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(healthPercent * 100) + '%', 0, 0);
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+
+        // --- Draw ship ---
+        if (!game.shipExploded) {
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            const dim = 0.3 + 0.7 * healthPercent;
+            const damageLevel = game.damageLevel;
+
+            if (damageLevel >= 2) {
+                for (let i = 0; i < damageLevel * 2; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const dist = (0.2 + Math.random() * 0.4) * shipSize;
+                    const sx = Math.cos(angle) * dist;
+                    const sy = Math.sin(angle) * dist;
+                    const size = 2 + Math.random() * 5;
+                    ctx.globalAlpha = (0.4 + Math.random() * 0.4) * 0.7;
+                    ctx.fillStyle = ['#ddddff', '#aaaacc', '#ccccff', '#8888bb'][Math.floor(Math.random() * 4)];
+                    ctx.shadowColor = '#8888cc';
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, size * (0.3 + 0.7 * (1 - (game.time % 0.5) / 0.5)), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.globalAlpha = 1;
+                }
+            }
+
+            if (damageLevel >= 3) {
+                for (let i = 0; i < 5; i++) {
+                    const angle = -Math.PI/2 + (Math.random() - 0.5) * 1.5;
+                    const dist = (0.3 + Math.random() * 0.3) * shipSize;
+                    const fx = Math.cos(angle) * dist + (Math.random() - 0.5) * 20;
+                    const fy = Math.sin(angle) * dist - 10 - Math.random() * 20;
+                    const size = 5 + Math.random() * 10;
+                    ctx.globalAlpha = 0.3 + Math.random() * 0.3;
+                    const grad = ctx.createRadialGradient(fx, fy, 0, fx, fy, size);
+                    grad.addColorStop(0, 'rgba(255, 240, 220, 0.5)');
+                    grad.addColorStop(0.4, 'rgba(200, 180, 220, 0.4)');
+                    grad.addColorStop(1, 'rgba(150, 130, 180, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(fx, fy, size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+            }
+
+            ctx.globalAlpha = dim;
+            if (images.player) {
+                ctx.drawImage(images.player, -shipSize/2, -shipSize/2, shipSize, shipSize);
+            } else {
+                ctx.fillStyle = '#8899cc';
+                ctx.beginPath();
+                ctx.moveTo(0, -shipSize/2);
+                ctx.lineTo(-shipSize/2, shipSize/2);
+                ctx.lineTo(shipSize/2, shipSize/2);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
 
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.font = 'bold 18px Arial, sans-serif';
-
+            const labelFontSize = 18 / 2;
+            ctx.font = `bold ${labelFontSize}px Arial, sans-serif`;
             ctx.shadowColor = 'rgba(0,0,0,0.9)';
             ctx.shadowBlur = 10;
             ctx.lineWidth = 3;
             ctx.strokeStyle = '#000000';
-            ctx.strokeText('★ YOU', W / 2, py + ph - 20);
-
-            ctx.shadowColor = 'rgba(0, 255, 200, 0.6)';
+            ctx.strokeText('★ YOU', 0, shipSize/2 - 20);
+            ctx.shadowColor = 'rgba(200, 220, 255, 0.6)';
             ctx.shadowBlur = 20;
-            ctx.fillStyle = '#00ffcc';
-            ctx.fillText('★ YOU', W / 2, py + ph - 20);
-
+            ctx.fillStyle = '#c0d0ff';
+            ctx.fillText('★ YOU', 0, shipSize/2 - 20);
             ctx.shadowBlur = 0;
-        } else {
-            const py = H - 170;
 
-            ctx.fillStyle = '#00aaff';
-            ctx.beginPath();
-            ctx.moveTo(W / 2, py);
-            ctx.lineTo(W / 2 - 60, py + 120);
-            ctx.lineTo(W / 2 + 60, py + 120);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = 'white';
-            ctx.font = '20px Arial';
-            ctx.textAlign = 'center';
-            ctx.fillText('🚀 YOU', W / 2, py + 70);
+            ctx.restore();
         }
 
-        // Лазер
+        // Laser
         if (game.laser && game.laser.active) {
             const l = game.laser;
-
             l.progress += 0.12;
-
             if (l.progress >= 1) {
                 l.active = false;
             } else {
-                const cx = l.x1 + (l.x2 - l.x1) * l.progress;
-                const cy = l.y1 + (l.y2 - l.y1) * l.progress;
+                const cx2 = l.x1 + (l.x2 - l.x1) * l.progress;
+                const cy2 = l.y1 + (l.y2 - l.y1) * l.progress;
                 const angle = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
                 const len = Math.sqrt((l.x2 - l.x1) ** 2 + (l.y2 - l.y1) ** 2) * l.progress;
-
                 if (images.laser) {
                     ctx.save();
                     ctx.translate(l.x1, l.y1);
@@ -852,61 +1156,41 @@
                     ctx.drawImage(images.laser, 0, -12, len, 24);
                     ctx.restore();
                 } else {
-                    ctx.shadowColor = '#00ccff';
+                    ctx.shadowColor = '#aaccff';
                     ctx.shadowBlur = 40;
-
                     ctx.lineWidth = 8;
-                    ctx.strokeStyle = '#00ccff';
+                    ctx.strokeStyle = '#aaccff';
                     ctx.beginPath();
                     ctx.moveTo(l.x1, l.y1);
-                    ctx.lineTo(cx, cy);
+                    ctx.lineTo(cx2, cy2);
                     ctx.stroke();
-
                     ctx.lineWidth = 3;
                     ctx.strokeStyle = '#ffffff';
                     ctx.beginPath();
                     ctx.moveTo(l.x1, l.y1);
-                    ctx.lineTo(cx, cy);
+                    ctx.lineTo(cx2, cy2);
                     ctx.stroke();
-
                     ctx.shadowBlur = 0;
                 }
             }
         }
 
-        // Взрывы
+        // Explosions
         for (let i = game.explosions.length - 1; i >= 0; i--) {
             const exp = game.explosions[i];
-
-            // Огненный шар
             if (exp.type === 'fireball') {
                 exp.life -= exp.speed;
                 exp.scale += (exp.maxScale - exp.scale) * 0.045;
-
-                if (exp.life <= 0) {
-                    game.explosions.splice(i, 1);
-                    continue;
-                }
-
+                if (exp.life <= 0) { game.explosions.splice(i, 1); continue; }
                 const size = 200 * exp.scale;
                 const alpha = Math.min(1, exp.life * 1.5);
-
-                const grad = ctx.createRadialGradient(
-                    exp.x,
-                    exp.y,
-                    0,
-                    exp.x,
-                    exp.y,
-                    size / 2
-                );
-
+                const grad = ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, size / 2);
                 grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
-                grad.addColorStop(0.2, `rgba(255, 200, 50, ${alpha * 0.9})`);
-                grad.addColorStop(0.5, `rgba(255, 100, 0, ${alpha * 0.8})`);
-                grad.addColorStop(0.8, `rgba(200, 50, 0, ${alpha * 0.5})`);
-                grad.addColorStop(1, `rgba(100, 0, 0, 0)`);
-
-                ctx.shadowColor = '#ff6600';
+                grad.addColorStop(0.2, `rgba(255, 240, 220, ${alpha * 0.9})`);
+                grad.addColorStop(0.5, `rgba(220, 200, 255, ${alpha * 0.8})`);
+                grad.addColorStop(0.8, `rgba(180, 160, 220, ${alpha * 0.5})`);
+                grad.addColorStop(1, `rgba(120, 100, 150, 0)`);
+                ctx.shadowColor = '#bbccff';
                 ctx.shadowBlur = 60 * exp.scale;
                 ctx.fillStyle = grad;
                 ctx.beginPath();
@@ -914,110 +1198,93 @@
                 ctx.fill();
                 ctx.shadowBlur = 0;
             }
-
-            // Искры
             if (exp.type === 'spark') {
                 exp.life -= exp.decay;
                 exp.x += exp.vx || 0;
                 exp.y += exp.vy || 0;
                 exp.vy = (exp.vy || 0) + 0.08;
-
-                if (exp.life <= 0) {
-                    game.explosions.splice(i, 1);
-                    continue;
-                }
-
+                if (exp.life <= 0) { game.explosions.splice(i, 1); continue; }
                 const size = exp.size * exp.life;
-
                 ctx.globalAlpha = exp.life * 0.9;
                 ctx.shadowColor = exp.color;
                 ctx.shadowBlur = 20;
                 ctx.fillStyle = exp.color;
-
                 ctx.beginPath();
                 ctx.arc(exp.x, exp.y, size * 0.4, 0, Math.PI * 2);
                 ctx.fill();
-
                 ctx.shadowBlur = 0;
                 ctx.globalAlpha = 1;
             }
-
-            // Ударная волна
             if (exp.type === 'ring') {
                 exp.life -= exp.speed;
                 exp.radius += (exp.maxRadius - exp.radius) * 0.06;
-
-                if (exp.life <= 0) {
-                    game.explosions.splice(i, 1);
-                    continue;
-                }
-
+                if (exp.life <= 0) { game.explosions.splice(i, 1); continue; }
                 ctx.globalAlpha = exp.life * 0.6;
-                ctx.strokeStyle = '#ff8800';
+                ctx.strokeStyle = '#bbccff';
                 ctx.lineWidth = 4 * exp.life;
-                ctx.shadowColor = '#ff4400';
+                ctx.shadowColor = '#8899dd';
                 ctx.shadowBlur = 30;
-
                 ctx.beginPath();
                 ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
                 ctx.stroke();
-
                 ctx.shadowBlur = 0;
                 ctx.globalAlpha = 1;
             }
         }
 
-        // Прицел
-        ctx.strokeStyle = 'rgba(0, 200, 255, 0.2)';
+        ctx.strokeStyle = 'rgba(200, 220, 255, 0.2)';
         ctx.lineWidth = 2;
         ctx.setLineDash([8, 8]);
-
         ctx.beginPath();
         ctx.arc(W / 2, H / 2, 45, 0, Math.PI * 2);
         ctx.stroke();
-
         ctx.setLineDash([]);
+
+        ctx.restore();
     }
 
     // ============================================================
-    //  15. ОБНОВЛЕНИЕ ИГРЫ
+    //  18. UPDATE
     // ============================================================
     function update() {
         if (game.isGameOver || game.isAnswered) return;
 
         for (let enemy of game.enemies) {
-            if (!enemy.alive) continue;
-
+            if (!enemy.alive || enemy.crashing) continue;
             enemy.y += enemy.speed * 0.8;
             enemy.x += Math.sin(enemy.wobble) * 0.3;
             enemy.wobble += enemy.wobbleSpeed;
-
             if (enemy.y > H + 100) {
                 enemy.alive = false;
-
                 if (!game.isAnswered) {
-                    game.lives--;
-                    livesText.textContent = game.lives;
-
-                    if (game.lives <= 0) {
-                        setTimeout(() => {
-                            endGame(false);
-                        }, 300);
+                    applyDamage();
+                    const shipX = W / 2;
+                    const shipY = H - 420 - 10 + 210;
+                    createExplosion(shipX, shipY, false);
+                    game.hitFlash = 0.5;
+                    game.shakeIntensity = 25;
+                    for (let e of game.enemies) {
+                        if (e.isCorrect) e.hit = true;
                     }
+                    setTimeout(() => {
+                        if (!game.isGameOver && game.health > 0) {
+                            game.round++;
+                            startRound();
+                        }
+                    }, 800);
                 }
             }
         }
 
-        const allGone = game.enemies.every(e => !e.alive);
-
-        if (allGone && !game.isAnswered && !game.isGameOver) {
+        const allGone = game.enemies.every(e => !e.alive && !e.crashing);
+        if (allGone && !game.isAnswered && !game.isGameOver && game.health > 0) {
             game.round++;
             startRound();
         }
     }
 
     // ============================================================
-    //  16. ИГРОВОЙ ЦИКЛ
+    //  19. GAME LOOP
     // ============================================================
     function gameLoop() {
         update();
@@ -1026,61 +1293,67 @@
     }
 
     // ============================================================
-    //  17. ЗАПУСК НОВОЙ ИГРЫ
+    //  20. START GAME
     // ============================================================
     function startGame() {
         game.words = [...WORDS];
-
         for (let i = game.words.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [game.words[i], game.words[j]] = [game.words[j], game.words[i]];
         }
-
         game.score = 0;
-        game.lives = 5;
+        game.health = 5;
+        game.maxHealth = 5;
         game.round = 0;
         game.isGameOver = false;
         game.state = 'playing';
         game.explosions = [];
         game.laser = null;
         game.isAnswered = false;
-
+        game.shipExploded = false;
+        game.damageLevel = 0;
+        game.shakeIntensity = 0;
+        game.hitFlash = 0;
+        game.alarmActive = false;
         scoreText.textContent = '0';
-        livesText.textContent = '5';
-
         canvas.style.cursor = 'crosshair';
-
         gameOverlay.classList.remove('show');
-
+        dangerOverlay.classList.remove('active');
+        stopAlarm();
+        // Запускаем фоновый звук при старте игры
+        setTimeout(() => startAmbient(), 200);
         startRound();
     }
 
     // ============================================================
-    //  18. СОБЫТИЯ
+    //  21. EVENTS
     // ============================================================
     canvas.addEventListener('mousemove', handleMouseMove);
     canvas.addEventListener('mouseleave', handleMouseLeave);
-
     canvas.addEventListener('click', handleClick);
     canvas.addEventListener('touchstart', handleClick, { passive: false });
-
-    restartBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', () => {
+        startGame();
+    });
     restartBtn.addEventListener('touchstart', (e) => {
         e.preventDefault();
         startGame();
     });
-
     window.addEventListener('resize', resize);
 
     // ============================================================
-    //  19. СТАРТ
+    //  22. INIT
     // ============================================================
     async function init() {
         await loadAllAssets();
-
-        console.log('✅ Все картинки загружены или заменены графическими заглушками.');
-        console.log('🚀 Plural Strike — версия с взрывом при наведении на правильный ответ.');
-
+        console.log('✅ Assets ready.');
+        console.log('🚀 Plural Strike — FULL SOUND SYSTEM ACTIVE!');
+        console.log('📁 Звуки должны лежать в той же папке, что и HTML:');
+        console.log('   - laser.mp3');
+        console.log('   - impact.mp3');
+        console.log('   - explosion.mp3');
+        console.log('   - alarm.mp3');
+        console.log('   - ambient.mp3  ← ФОНОВЫЙ ЗВУК КОСМОСА');
         startGame();
         gameLoop();
     }
