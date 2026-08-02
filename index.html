@@ -42,7 +42,6 @@
             margin: 0 auto;
         }
 
-        /* На больших экранах добавляем скругления */
         @media (min-width: 800px) and (min-height: 500px) {
             #gameWrapper {
                 border-radius: 20px;
@@ -157,9 +156,7 @@
         }
 
         @media (min-width: 800px) and (min-height: 500px) {
-            #dangerOverlay {
-                border-radius: 20px;
-            }
+            #dangerOverlay { border-radius: 20px; }
         }
 
         #dangerOverlay.active {
@@ -191,9 +188,7 @@
             box-sizing: border-box;
         }
 
-        #gameOverlay.show { 
-            display: flex; 
-        }
+        #gameOverlay.show { display: flex; }
 
         #gameOverlay h1 { 
             color: white; 
@@ -240,87 +235,28 @@
             box-shadow: 0 2px 0 #a35f12; 
         }
 
-        /* Очень маленькие экраны */
         @media (max-width: 420px) {
-            #scorePanel {
-                top: 4px;
-                left: 4px;
-                gap: 3px;
-                font-size: 9px;
-            }
-            #scorePanel span {
-                padding: 1px 6px;
-                border-radius: 20px;
-            }
-            #roundDisplay {
-                top: 4px;
-                right: 4px;
-                font-size: 9px;
-                padding: 1px 6px;
-                border-radius: 20px;
-            }
-            #wordDisplay {
-                font-size: 14px;
-                padding: 2px 8px;
-                bottom: 4px;
-                max-width: 92%;
-                border-radius: 12px;
-            }
-            #gameOverlay h1 {
-                font-size: 20px;
-            }
-            #gameOverlay .final-score {
-                font-size: 24px;
-            }
-            #restartBtn {
-                padding: 8px 16px;
-                font-size: 12px;
-                min-width: 100px;
-            }
+            #scorePanel { top: 4px; left: 4px; gap: 3px; font-size: 9px; }
+            #scorePanel span { padding: 1px 6px; border-radius: 20px; }
+            #roundDisplay { top: 4px; right: 4px; font-size: 9px; padding: 1px 6px; border-radius: 20px; }
+            #wordDisplay { font-size: 14px; padding: 2px 8px; bottom: 4px; max-width: 92%; border-radius: 12px; }
+            #gameOverlay h1 { font-size: 20px; }
+            #gameOverlay .final-score { font-size: 24px; }
+            #restartBtn { padding: 8px 16px; font-size: 12px; min-width: 100px; }
         }
 
-        /* Очень маленькая высота (ландшафт на телефонах) */
         @media (max-height: 450px) {
-            #wordDisplay {
-                font-size: clamp(12px, 2.5vh, 20px);
-                bottom: 3px;
-                padding: 2px 8px;
-                max-width: 90%;
-            }
-            #scorePanel {
-                font-size: clamp(8px, 1.5vh, 12px);
-                top: 3px;
-                left: 3px;
-                gap: 3px;
-            }
-            #scorePanel span {
-                padding: 1px 5px;
-            }
-            #roundDisplay {
-                font-size: clamp(8px, 1.5vh, 12px);
-                top: 3px;
-                right: 3px;
-                padding: 1px 5px;
-            }
-            #gameOverlay h1 {
-                font-size: clamp(16px, 3vh, 28px);
-            }
-            #gameOverlay .final-score {
-                font-size: clamp(20px, 3.5vh, 36px);
-            }
-            #restartBtn {
-                padding: 6px 16px;
-                font-size: clamp(11px, 1.5vh, 16px);
-                min-width: 80px;
-            }
+            #wordDisplay { font-size: clamp(12px, 2.5vh, 20px); bottom: 3px; padding: 2px 8px; max-width: 90%; }
+            #scorePanel { font-size: clamp(8px, 1.5vh, 12px); top: 3px; left: 3px; gap: 3px; }
+            #scorePanel span { padding: 1px 5px; }
+            #roundDisplay { font-size: clamp(8px, 1.5vh, 12px); top: 3px; right: 3px; padding: 1px 5px; }
+            #gameOverlay h1 { font-size: clamp(16px, 3vh, 28px); }
+            #gameOverlay .final-score { font-size: clamp(20px, 3.5vh, 36px); }
+            #restartBtn { padding: 6px 16px; font-size: clamp(11px, 1.5vh, 16px); min-width: 80px; }
         }
 
-        /* Для очень широких экранов */
         @media (min-aspect-ratio: 2/1) {
-            #gameWrapper {
-                max-width: 70vw;
-                max-height: 100vh;
-            }
+            #gameWrapper { max-width: 70vw; max-height: 100vh; }
         }
     </style>
 </head>
@@ -335,7 +271,7 @@
             <span>🎯 <span id="scoreText" class="highlight">0</span></span>
         </div>
 
-        <div id="roundDisplay">📦 <span id="roundText" class="highlight">1</span>/28</div>
+        <div id="roundDisplay">📦 <span id="roundText" class="highlight">1</span>/35</div>
 
         <div id="wordDisplay">CAT</div>
     </div>
@@ -344,7 +280,7 @@
         <h1 id="endTitle">💥 Ship Destroyed</h1>
         <p>Your result:</p>
         <div class="final-score" id="finalScore">0</div>
-        <p style="font-size: clamp(11px, 1.2vh, 22px); color: #8ab0c8;">out of 28 words</p>
+        <p style="font-size: clamp(11px, 1.2vh, 22px); color: #8ab0c8;">out of 35 words</p>
         <button id="restartBtn">🔄 Play Again</button>
     </div>
 </div>
@@ -432,39 +368,56 @@
         explosion: 'explosion.png'
     };
 
+    // ============================================================
+    //  2. WORD BANK — 35 WORDS
+    // ============================================================
     const WORDS = [
+        // +s
         { singular: 'cat', plural: 'cats' },
+        { singular: 'zoo', plural: 'zoos' },
+        { singular: 'photo', plural: 'photos' },
+        { singular: 'piano', plural: 'pianos' },
+        { singular: 'radio', plural: 'radios' },
+        { singular: 'boy', plural: 'boys' },
+        // +es
         { singular: 'bus', plural: 'buses' },
-        { singular: 'baby', plural: 'babies' },
-        { singular: 'wolf', plural: 'wolves' },
         { singular: 'fox', plural: 'foxes' },
-        { singular: 'city', plural: 'cities' },
-        { singular: 'leaf', plural: 'leaves' },
         { singular: 'box', plural: 'boxes' },
-        { singular: 'knife', plural: 'knives' },
         { singular: 'tomato', plural: 'tomatoes' },
-        { singular: 'child', plural: 'children' },
-        { singular: 'man', plural: 'men' },
-        { singular: 'woman', plural: 'women' },
-        { singular: 'mouse', plural: 'mice' },
-        { singular: 'foot', plural: 'feet' },
-        { singular: 'tooth', plural: 'teeth' },
-        { singular: 'goose', plural: 'geese' },
-        { singular: 'sheep', plural: 'sheep' },
-        { singular: 'fish', plural: 'fish' },
-        { singular: 'deer', plural: 'deer' },
         { singular: 'potato', plural: 'potatoes' },
         { singular: 'hero', plural: 'heroes' },
         { singular: 'volcano', plural: 'volcanoes' },
         { singular: 'tornado', plural: 'tornadoes' },
-        { singular: 'zoo', plural: 'zoos' },
-        { singular: 'photo', plural: 'photos' },
-        { singular: 'piano', plural: 'pianos' },
-        { singular: 'radio', plural: 'radios' }
+        // y → ies
+        { singular: 'baby', plural: 'babies' },
+        { singular: 'city', plural: 'cities' },
+        { singular: 'country', plural: 'countries' },
+        // f → ves
+        { singular: 'wolf', plural: 'wolves' },
+        { singular: 'leaf', plural: 'leaves' },
+        { singular: 'shelf', plural: 'shelves' },
+        { singular: 'thief', plural: 'thieves' },
+        { singular: 'half', plural: 'halves' },
+        // fe → ves
+        { singular: 'knife', plural: 'knives' },
+        { singular: 'life', plural: 'lives' },
+        { singular: 'wife', plural: 'wives' },
+        // exceptions (vowel change)
+        { singular: 'man', plural: 'men' },
+        { singular: 'woman', plural: 'women' },
+        { singular: 'foot', plural: 'feet' },
+        { singular: 'tooth', plural: 'teeth' },
+        { singular: 'goose', plural: 'geese' },
+        { singular: 'mouse', plural: 'mice' },
+        { singular: 'child', plural: 'children' },
+        // zero plural
+        { singular: 'sheep', plural: 'sheep' },
+        { singular: 'fish', plural: 'fish' },
+        { singular: 'deer', plural: 'deer' }
     ];
 
     // ============================================================
-    //  2. CANVAS SETUP
+    //  3. CANVAS SETUP
     // ============================================================
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -518,7 +471,7 @@
     const dangerOverlay = document.getElementById('dangerOverlay');
 
     // ============================================================
-    //  3. LOAD IMAGES
+    //  4. LOAD IMAGES
     // ============================================================
     function loadImage(src) {
         return new Promise((resolve) => {
@@ -540,7 +493,7 @@
     }
 
     // ============================================================
-    //  4. HELPERS
+    //  5. HELPERS
     // ============================================================
     function generateWrongPlurals(correct, singular) {
         const wrongs = new Set();
@@ -561,7 +514,13 @@
             'goose': ['gooses', 'geeses', 'goosees'],
             'sheep': ['sheeps', 'sheepes', 'sheepies'],
             'fish': ['fishes', 'fishs', 'fishess'],
-            'deer': ['deers', 'deeres', 'deeries']
+            'deer': ['deers', 'deeres', 'deeries'],
+            'country': ['countrys', 'countrie', 'countres'],
+            'life': ['lifes', 'lifes', 'lifves'],
+            'wife': ['wifes', 'wifes', 'wifves'],
+            'shelf': ['shelfs', 'shelfes', 'shelv'],
+            'thief': ['thiefs', 'thiefes', 'thiev'],
+            'half': ['halfs', 'halfes', 'halv']
         };
         if (exceptions[singular]) {
             for (let w of exceptions[singular]) candidates.push(w);
@@ -586,7 +545,7 @@
     }
 
     // ============================================================
-    //  5. CREATE ENEMIES
+    //  6. CREATE ENEMIES
     // ============================================================
     function createEnemies(wordObj) {
         const correct = wordObj.plural;
@@ -628,7 +587,7 @@
     }
 
     // ============================================================
-    //  6. LASER & EXPLOSIONS
+    //  7. LASER & EXPLOSIONS
     // ============================================================
     function fireLaser(fromX, fromY, toX, toY) {
         game.laser = { x1: fromX, y1: fromY, x2: toX, y2: toY, progress: 0, active: true };
@@ -663,7 +622,7 @@
     }
 
     // ============================================================
-    //  7. DAMAGE & ALARM
+    //  8. DAMAGE & ALARM
     // ============================================================
     function applyDamage() {
         game.health--;
@@ -704,7 +663,7 @@
     }
 
     // ============================================================
-    //  8. GAME LOGIC
+    //  9. GAME LOGIC
     // ============================================================
     function startRound() {
         if (game.round >= game.words.length) { endGame(true); return; }
@@ -790,7 +749,7 @@
     }
 
     // ============================================================
-    //  9. EVENTS
+    //  10. EVENTS
     // ============================================================
     function handleClick(e) {
         if (game.isGameOver || game.isAnswered) return;
@@ -854,7 +813,7 @@
     }
 
     // ============================================================
-    //  10. DRAWING
+    //  11. DRAWING
     // ============================================================
     function draw() {
         game.time += 0.02;
@@ -1216,7 +1175,7 @@
     }
 
     // ============================================================
-    //  11. UPDATE & LOOP
+    //  12. UPDATE & LOOP
     // ============================================================
     function update() {
         if (game.isGameOver || game.isAnswered) return;
@@ -1257,7 +1216,7 @@
     }
 
     // ============================================================
-    //  12. EVENTS & INIT
+    //  13. EVENTS & INIT
     // ============================================================
     canvas.addEventListener('mousemove', handleMouseMove);
     canvas.addEventListener('mouseleave', handleMouseLeave);
@@ -1271,8 +1230,8 @@
     async function init() {
         await loadAllAssets();
         preloadSounds();
-        console.log('🚀 Plural Strike — FULLY RESPONSIVE!');
-        console.log('📱 Телефон: вертикально + горизонтально');
+        console.log('🚀 Plural Strike — 35 WORDS!');
+        console.log('📚 Все правила множественного числа');
         startGame();
         gameLoop();
     }
